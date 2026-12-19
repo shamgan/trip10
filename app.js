@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -341,15 +341,15 @@ function gallery(ph) {
 const equipOn = () => Date.now() < Date.parse(C.equipmentUntil || '2000-01-01T00:00:00+02:00');
 const PICKUP = { lat: 31.8988, lon: 34.8278 }; /* רחבת הכורכר ברחוב גורדיסקי, מאחורי בית העלמין תר"ן – לפי צילום האוויר במצגת התדריך */
 function equipCard() {
-  /* מתחת לשעות: "ניווט לנקודת האיסוף" ו"רשימת ציוד" זה לצד זה. הציוד יורד ברגע היציאה (equipmentUntil), הניווט עד 06:30 */
+  /* מתחת לשעות: "ניווט לנקודת היציאה" ו"רשימת ציוד" זה לצד זה. הציוד יורד ברגע היציאה (equipmentUntil), הניווט עד 06:30 */
   const navOn = Date.now() < Date.parse(C.tripDates.start + 'T06:30:00+02:00');
   const eq = equipOn() ? `<a class="actbtn eq" href="#checklist"><i aria-hidden="true">🎒</i><span>רשימת ציוד</span></a>` : '';
-  const nav = navOn ? `<button type="button" class="actbtn nav" data-act="navpick"><i aria-hidden="true">🧭</i><span>ניווט לנקודת האיסוף</span></button>` : '';
+  const nav = navOn ? `<button type="button" class="actbtn nav" data-act="navpick"><i aria-hidden="true">🧭</i><span>ניווט לנקודת היציאה</span></button>` : '';
   return eq || nav ? `<div class="actrow${eq && nav ? '' : ' one'}">${nav}${eq}</div>` : '';
 }
 function navPickup() {
   const g = `https://www.google.com/maps/dir/?api=1&destination=${PICKUP.lat},${PICKUP.lon}`, w = `https://waze.com/ul?ll=${PICKUP.lat},${PICKUP.lon}&navigate=yes`;
-  modal('ניווט לנקודת האיסוף', `<p>רחבת הכורכר ברחוב גורדיסקי, מאחורי בית העלמין תר"ן. מגיעים ב-06:00.</p>
+  modal('ניווט לנקודת היציאה', `<p>רחבת הכורכר ברחוב גורדיסקי, מאחורי בית העלמין תר"ן. מגיעים ב-06:00.</p>
     <div class="navopts"><a class="btn block" href="${w}" target="_blank" rel="noopener">Waze</a><a class="btn secondary block" href="${g}" target="_blank" rel="noopener">Google Maps</a></div>
     <p class="small"><a href="#depart">צילום אוויר של המקום</a></p>`, [['סגירה']]);
 }
@@ -359,7 +359,7 @@ function returnLine() {
 }
 function departureCard() {
   const x = C.departure;
-  return `<div class="card"><h2>🚌 נקודת היציאה והחזרה</h2><img class="depimg" src="${esc(x.img)}" alt="${esc(x.alt)}" loading="lazy"><p>${esc(x.text)}</p><button type="button" class="actbtn nav" style="width:100%" data-act="navpick"><i aria-hidden="true">🧭</i><span>ניווט לנקודת האיסוף</span></button></div>`;
+  return `<div class="card"><h2>🚌 נקודת היציאה והחזרה</h2><img class="depimg" src="${esc(x.img)}" alt="${esc(x.alt)}" loading="lazy"><p>${esc(x.text)}</p><button type="button" class="actbtn nav" style="width:100%" data-act="navpick"><i aria-hidden="true">🧭</i><span>ניווט לנקודת היציאה</span></button></div>`;
 }
 function goalsCard() {
   return `<div class="card soft"><h2>🎯 מטרות הטיול</h2><ul class="benefits">${C.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>`;
