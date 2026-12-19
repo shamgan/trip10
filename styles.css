@@ -361,3 +361,8 @@ body.nomotion .dot{animation:none}
 @keyframes skel{0%{background-position:200% 0}100%{background-position:-200% 0}}
 body.nomotion .skel .sk{animation:none}
 .depimg{display:block;width:100%;height:auto;border-radius:12px;margin:4px 0 10px;border:1px solid var(--line)}
+
+.card.equip{border:3px solid var(--primary);background:#fff}
+.card.equip h2{font-size:1.45rem;color:var(--primary)}
+.blockseg button{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
+.blockseg button small.cls{font-size:.78rem;font-weight:600;opacity:.9}

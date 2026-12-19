@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.1';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -79,9 +79,10 @@ function rebuild() {
   setTimeout(() => { try { fbFlush(); } catch (e) {} }, 800);
 }
 function setBlock(b) { LS.set('block', b); rebuild(); route(); toast(`נבחר ${C.blockName}`); }
+const blockClasses = k => Object.keys(C.classes).filter(x => C.classes[x][0] === k).sort((x, y) => parseInt(x.slice(1)) - parseInt(y.slice(1)));
 function blockSeg() {
   const b = blockId();
-  return `<div class="seg blockseg" role="group" aria-label="בחירת גוש"><span class="seg-l">הגוש שלי:</span>${['a', 'b'].map(k => `<button data-block="${k}" aria-pressed="${b === k}">${esc(C.blocks[k].name)}</button>`).join('')}</div>`;
+  return `<div class="seg blockseg" role="group" aria-label="בחירת גוש"><span class="seg-l">הגוש שלי:</span>${['a', 'b'].map(k => `<button data-block="${k}" aria-pressed="${b === k}">${esc(C.blocks[k].name)}<small class="cls">כיתות ${esc(blockClasses(k).join(', '))}</small></button>`).join('')}</div>`;
 }
 function classCard() {
   if (Date.now() < Date.parse(C.classMapFrom || '2000-01-01')) return `<p class="small muted">חלוקת הכיתות לגושים תפורסם ביום הטיול. עד אז אפשר לעבור בין הגושים ולראות את התוכנית של כל אחד.</p>`;
@@ -327,6 +328,16 @@ function routeCards(d, kick) {
 function gallery(ph) {
   return ph && ph.length ? `<div class="thumbs">${ph.map(p => `<figure><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.alt)}</figcaption></figure>`).join('')}</div><p class="small muted">התמונות: מתוך מצגת התדריך לתלמידים</p>` : '';
 }
+/* "מה להביא לטיול?" בעמוד הראשי – עד רגע היציאה (equipmentUntil, שעון ישראל). אחר כך רק ב"עוד" ← רשימת ציוד */
+const equipOn = () => Date.now() < Date.parse(C.equipmentUntil || '2000-01-01T00:00:00+02:00');
+function equipCard() {
+  if (!equipOn()) return '';
+  const done = LS.get('check', {}), n = C.checklist.filter(t => done[t]).length;
+  return `<section class="card equip" aria-labelledby="equipH"><h2 id="equipH">🎒 מה להביא לטיול?</h2>
+    <p class="small">אפשר לסמן כל מה שכבר ארזתם (${n} מתוך ${C.checklist.length}). הסימונים נשמרים רק בטלפון שלכם.</p>` +
+    C.checklist.map(t => `<label class="check ${done[t] ? 'done' : ''}"><input type="checkbox" data-check="${esc(t)}" ${done[t] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('') +
+    `<p class="small muted">🥜 בלי במבה ובלי מוצרים שמכילים בוטנים.</p></section>`;
+}
 function departureCard() {
   const x = C.departure;
   return `<div class="card"><h2>🚌 נקודת היציאה והחזרה</h2><img class="depimg" src="${esc(x.img)}" alt="${esc(x.alt)}" loading="lazy"><p>${esc(x.text)}</p></div>`;
@@ -352,7 +363,7 @@ function viewNow() {
   if (t < C.tripDates.start) {
     const days = Math.round((new Date(C.tripDates.start) - new Date(t)) / 864e5);
     h += heroBlock(C.days[0].routes[0], 'לקראת הטיול · מרכז הנגב', days === 1 ? 'מחר יוצאים!' : `עוד ${days} ימים`);
-    h += dayChips(null) + '<div class="pad">' + notices + allergyCard() + notSaved + pick + (blockId() ? blockSeg() : '');
+    h += dayChips(null) + '<div class="pad">' + notices + equipCard() + allergyCard() + notSaved + pick + (blockId() ? blockSeg() : '');
     h += `<h2 class="sec-h">היום הראשון · ${esc(C.blockName)}</h2>` + nextCard(C.days[0]) + routeCards(C.days[0], 'יום 1');
     h += departureCard();
     h += `<div class="card soft"><h2>לפני שיוצאים</h2><ol class="steps">${C.beforeTrip.map(t => `<li>${esc(t)}</li>`).join('')}<li>מחכים שלמעלה יופיע <b>"✓ נשמר בטלפון"</b>, ומוסיפים את האתר למסך הבית (רשות).</li><li>עוברים על הנהלים ועל רשימת הציוד.</li></ol>
@@ -360,7 +371,7 @@ function viewNow() {
   } else if (d) {
     const n = C.days.indexOf(d) + 1;
     h += heroBlock(d.routes[0], `${esc(d.weekday)} · יום ${n} מתוך ${C.days.length} · ${esc(C.blockName)}`, d.title);
-    h += dayChips(d.id) + '<div class="pad">' + notices + pick + window.TripExtras.forecastCard() + (n === 1 ? allergyCard() : '') + notSaved;
+    h += dayChips(d.id) + '<div class="pad">' + notices + equipCard() + pick + window.TripExtras.forecastCard() + (n === 1 ? allergyCard() : '') + notSaved;
     h += nextCard(d) + window.TripExtras.challengeCard() + routeCards(d, 'מסלול היום');
     h += `<a class="btn block" href="#maps">🗺️ המפות של היום, עם המיקום שלי</a>` + (blockId() ? blockSeg() : '');
   } else {
@@ -828,6 +839,10 @@ if ('serviceWorker' in navigator) {
   try { BASE = await (await fetch('data/content.json')).json(); }
   catch (e) { $('#main').innerHTML = '<div class="card notice">לא הצלחנו לטעון את התוכן. פתחו את האתר פעם אחת עם אינטרנט.</div>'; return; }
   rebuild(); route(); netStatus(); checkEndFlag();
+  /* ברגע היציאה כרטיס "מה להביא" יורד מהעמוד הראשי, גם אם האתר נשאר פתוח */
+  let eqWas = equipOn();
+  const eqCheck = () => { const now = equipOn(); if (now !== eqWas) { eqWas = now; const h = (location.hash || '#now').slice(1); if (h === 'now' || h === '') route(); } };
+  setInterval(eqCheck, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) eqCheck(); });
   if (!isEnded() && !LS.get('agreed', false)) {
     modal('ברוכים הבאים לאתר הטיול', `<p><b>טיול שנתי שכבה י' תשפ"ז</b> – מופק על ידי תיכון דה-שליט, רחובות.</p>
       <ul><li>מיזם בית ספרי לרווחת התלמידים, לשימוש פנימי בלבד וללא כוונות רווח. אין להעביר את הקישור מחוץ לטיול.</li>
