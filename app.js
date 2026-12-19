@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -86,16 +86,18 @@ function blockSeg() {
 }
 /* לפני בחירת גוש לא מציגים תוכנית של אף גוש, כדי שתלמיד מגוש ב' לא יסתמך בטעות על התוכנית של גוש א' */
 function pickCard() {
-  return `<div class="card pick"><h2>מה הכיתה שלכם?</h2><p class="small">ככה נדע באיזה גוש אתם ונציג את התוכנית שלכם. שני הגושים הולכים באותם מסלולים, בסדר הפוך.</p>${classCard()}<p class="small muted" style="margin:10px 0 4px">או בחרו גוש:</p>${blockSeg()}</div>`;
+  const b = blockId();
+  const btns = ['a', 'b'].map(k => `<button data-block="${k}" aria-pressed="${b === k}">${esc(C.blocks[k].name)}<small class="cls">כיתות ${esc(blockClasses(k).join(', '))}</small></button>`).join('');
+  return `<div class="card pick"><h2>מה הכיתה שלכם?</h2>${classCard()}<p class="small muted pick-or">או בחרו גוש:</p><div class="pickblocks" role="group" aria-label="בחירת גוש">${btns}</div></div>`;
 }
 function classCard() {
   if (Date.now() < Date.parse(C.classMapFrom || '2000-01-01')) return `<p class="small muted">חלוקת הכיתות לגושים תפורסם ביום הטיול. עד אז אפשר לעבור בין הגושים ולראות את התוכנית של כל אחד.</p>`;
   const sel = LS.get('myClass', '');
   const m = C.classes[sel];
-  return `<div class="classpick"><label class="fb-l" for="classSel">באיזו כיתה אתם?</label>
+  return `<div class="classpick"><label class="sr-only" for="classSel">באיזו כיתה אתם?</label>
     <select id="classSel" data-classsel="1"><option value="">בחרו כיתה</option>${Object.keys(C.classes).sort((x, y) => parseInt(x.slice(1)) - parseInt(y.slice(1))).map(k => `<option ${k === sel ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
     ${m ? `<p><b>כיתה ${esc(sel)}: ${esc(C.blocks[m[0]].name)}, אוטובוס ${m[1]}.</b></p>` : ''}
-    <p class="small muted">לפי חלוקת האוטובוסים של הצוות. בכל ספק – ההנחיה של המחנך/ת היא הקובעת.</p></div>`;
+    <p class="small muted">לפי חלוקת האוטובוסים. בכל ספק, ההנחיה של המחנך/ת קובעת.</p></div>`;
 }
 
 
@@ -383,12 +385,12 @@ function viewNow() {
   if (t < C.tripDates.start) {
     const days = Math.round((new Date(C.tripDates.start) - new Date(t)) / 864e5);
     h += heroBlock(C.days[0].routes[0], 'טיול שנתי שכבה י\' במרכז הנגב', days === 1 ? 'מחר יוצאים!' : `עוד ${days} ימים`).replace('class="hero ', 'class="hero home ') + ticket();
-    h += '<div class="pad">' + notices + pick + equipCard() + peanut + notSaved + homeGrid() + mine;
+    h += '<div class="pad">' + notices + equipCard() + pick + peanut + notSaved + homeGrid() + mine;
   } else if (d) {
     const n = C.days.indexOf(d) + 1;
     h += heroBlock(d.routes[0], `${esc(d.weekday)}, יום ${n} מתוך ${C.days.length}${blockId() ? ' · ' + esc(C.blockName) : ''}`, blockId() ? d.title : (n === 1 ? 'היום הראשון' : 'היום השני')).replace('class="hero ', 'class="hero home ');
     if (n === 1 && Date.now() < Date.parse(C.tripDates.start + 'T06:30:00+02:00')) h += ticket();
-    h += '<div class="pad">' + notices + pick + equipCard() + (blockId() ? nextCard(d) : '') + window.TripExtras.forecastCard() + (n === 1 ? peanut : '') + notSaved + homeGrid() + window.TripExtras.challengeCard() + mine;
+    h += '<div class="pad">' + notices + equipCard() + pick + (blockId() ? nextCard(d) : '') + window.TripExtras.forecastCard() + (n === 1 ? peanut : '') + notSaved + homeGrid() + window.TripExtras.challengeCard() + mine;
   } else {
     h += heroBlock('avdat', 'מרכז הנגב · תשפ"ז', 'טיול שנתי שכבה י\'').replace('class="hero ', 'class="hero home ');
     h += '<div class="pad">' + notices + pick + homeGrid();

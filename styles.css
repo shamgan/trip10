@@ -398,3 +398,11 @@ body.nomotion .skel .sk{animation:none}
 .classpick select{font-size:1.1rem;min-height:48px;width:100%}
 .pad>.blockseg:last-child{margin-top:12px}
 body.nomotion .gi:active{transform:none}
+@media (max-width:600px){.brand-sub{display:none}}
+.card.pick{padding:14px 16px}
+.card.pick h2{margin-bottom:8px}
+.pick-or{margin:10px 0 6px}
+.pickblocks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pickblocks button{font:inherit;font-weight:800;font-size:1.05rem;border:2px solid var(--primary);background:#fff;color:var(--primary);border-radius:14px;padding:8px 6px;min-height:56px;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.pickblocks small{font-size:.72rem;font-weight:600;color:var(--muted)}
+.tk-place{font-size:.92rem}
