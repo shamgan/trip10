@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.3.3';
+const APP_VERSION = '1.4.0';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -507,7 +507,7 @@ async function fbFlush() {
     try {
       const body = new URLSearchParams(); item.v.forEach((v, i) => body.append(fields[i], v));
       await fetch(C.feedback.post, { method: 'POST', mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', body });
-      const sent = LS.get('fbSent', {}); sent[item.k] = 'sent'; LS.set('fbSent', sent);
+      if (!String(item.k).startsWith('rep-')) { const sent = LS.get('fbSent', {}); sent[item.k] = 'sent'; LS.set('fbSent', sent); }
     } catch (e) { left.push(item); }
   }
   LS.set('fbQueue', left);
@@ -548,14 +548,49 @@ function finalFeedbackCard() {
   return `<div class="card fb-main" id="fb-final"><h2>💬 משוב על כל הטיול</h2><p class="small">אנונימי לחלוטין – בלי שם, בלי מייל ובלי פרטים מזהים. אנא אל תכתבו פרטים מזהים, שלכם או של אחרים. אין קליטה? נשמר בטלפון ונשלח לבד כשתהיה.</p>${fbForm('final')}</div>`;
 }
 
+/* דיווח על טעות או בעיה: נכתב כאן ונשלח לאותו טופס Google של המשוב (התשובות נכנסות לגיליון,
+   ובגיליון לשונית "דיווחים על טעויות" שמרכזת רק אותם). פתוח כל הזמן, אנונימי.
+   חסימת בוטים בלי CAPTCHA: שדה מלכודת נסתר, זמן מינימלי על הטופס, ולכל היותר 5 דיווחים ביום מכל טלפון.
+   טיוטה נשמרת בטלפון עד השליחה. בלי קליטה – נשמר ונשלח לבד כשיש רשת. */
+const REP_LABEL = 'דיווח על טעות · טיול י׳';
+const REP_SCREENS = ['העמוד הראשי', 'לוח זמנים', 'המסלולים', 'מפות ומיקום', 'יציאה וחזרה', 'נהלים', 'רשימת ציוד', 'חידון', 'משחקים', 'אחר'];
+let repShownAt = 0;
+function repSubmit() {
+  const f = document.querySelector('form[data-rep]'); if (!f) return;
+  const v = n => (f.querySelector(`[name=${n}]`) || {}).value || '';
+  const problem = v('problem').trim().slice(0, 800);
+  if (problem.length < 3) { toast('כתבו בקצרה מה לא תקין 🙂'); f.querySelector('[name=problem]').focus(); return; }
+  const day = today(), cnt = LS.get('repCount', {});
+  const n = cnt.day === day ? cnt.n : 0;
+  if (n >= 5) return toast('שלחתם כבר 5 דיווחים היום. תודה! אפשר לספר גם למורה מלווה.');
+  LS.set('repCount', { day, n: n + 1 }); LS.set('repDraft', {}); LS.set('repDone', Date.now());
+  const bot = v('website') || (Date.now() - repShownAt < 3000);
+  if (!bot) {
+    const meta = `גרסה ${APP_VERSION}${blockId() ? ' · ' + C.blockName : ''}`;
+    const q = LS.get('fbQueue', []); q.push({ k: 'rep-' + Date.now(), v: [REP_LABEL, '', v('screen'), problem, v('fix').trim().slice(0, 600), meta] }); LS.set('fbQueue', q);
+  }
+  toast(navigator.onLine && fbReady() ? 'הדיווח נשלח. תודה!' : 'הדיווח נשמר בטלפון ויישלח לבד כשתהיה קליטה');
+  route(); if (!bot) fbFlush();
+}
 function viewReport() {
-  const u = C.feedback.report;
+  const done = Date.now() - LS.get('repDone', 0) < 20000;
+  const dr = LS.get('repDraft', {});
+  repShownAt = dr.problem ? 0 : Date.now(); /* טיוטה ששוחזרה נכתבה כבר קודם, אז אין צורך לחכות */
+  const form = done ? `<div class="card"><p class="verdict ok">✓ תודה! הדיווח התקבל, ונבדוק אותו.</p><button type="button" class="btn secondary block" data-act="repagain">דיווח נוסף</button></div>`
+    : `<form class="card fb-form" data-rep="1" onsubmit="return false" novalidate>
+    <label class="fb-l" for="rep-screen">באיזה מסך?</label>
+    <select id="rep-screen" name="screen" data-rdraft="screen">${REP_SCREENS.map(x => `<option ${dr.screen === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+    <label class="fb-l" for="rep-problem">מה לא תקין?</label>
+    <textarea id="rep-problem" name="problem" rows="4" maxlength="800" required data-rdraft="problem" placeholder="לדוגמה: השעה של היציאה ביום השני לא נכונה">${esc(dr.problem || '')}</textarea>
+    <label class="fb-l" for="rep-fix">מה צריך להיות? <span class="muted">(רשות)</span></label>
+    <textarea id="rep-fix" name="fix" rows="2" maxlength="600" data-rdraft="fix">${esc(dr.fix || '')}</textarea>
+    <div class="hp" aria-hidden="true"><label for="rep-web">אתר</label><input id="rep-web" name="website" tabindex="-1" autocomplete="off"></div>
+    <p class="small muted">מה שכתבתם נשמר בטלפון עד השליחה. אין קליטה? הדיווח יישלח לבד כשתהיה.</p>
+    <button type="button" class="btn block" data-act="repsend">שליחת הדיווח</button></form>`;
   return `<h1>דיווח על טעות או בעיה</h1>
-  <div class="card"><p>מצאתם טעות בתוכן, מידע לא מעודכן, משהו שלא עובד או משהו לא נגיש? ספרו לנו – נבדוק ונתקן בעדכון הבא.</p>
-  <p class="small"><b>כדאי לכתוב:</b> באיזה מסך זה היה, מה לא תקין, ומה צריך להיות לדעתכם.</p>
-  ${u ? `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">פתיחת טופס הדיווח</a>` : '<p class="muted">טופס הדיווח יפורסם בקרוב. בינתיים אפשר לפנות לכל מורה מלווה.</p>'}</div>
-  <div class="card ai">הדיווח אנונימי. לא נאספים שם, מייל או כל פרט מזהה – אנא אל תכתבו פרטים מזהים. שליחה דורשת חיבור לאינטרנט.<br><b>זה לא ערוץ לבעיה בשטח:</b> בכל עניין בטיחות, בריאות או מצוקה – פונים מיד למורה.</div>
-  ${updateCard()}${footer()}`;
+  <p>מצאתם טעות, מידע לא מעודכן או משהו שלא עובד? כתבו כאן, ונתקן בעדכון הבא.</p>${form}
+  <div class="card ai">הדיווח אנונימי: בלי שם ובלי פרטים מזהים. אנא אל תכתבו פרטים מזהים, שלכם או של אחרים.<br><b>זה לא ערוץ לבעיה בשטח:</b> בכל עניין של בטיחות, בריאות או מצוקה פונים מיד למורה.</div>
+  ${footer()}`;
 }
 function viewMore() {
   const phones = C.phones && C.phones.length ? `<div class="card"><h2>טלפוני הצוות</h2>${C.phones.map(p => `<p><b>${esc(p.name)}:</b> <span dir="ltr">${esc(p.number)}</span></p>`).join('')}</div>` : '';
@@ -807,6 +842,8 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button, [data-act], [data-goday]'); if (!t) return;
   if (t.dataset.act === 'update') return checkUpdates();
   if (t.dataset.act === 'fbsend') return fbSubmit(t.dataset.k);
+  if (t.dataset.act === 'repsend') return repSubmit();
+  if (t.dataset.act === 'repagain') { LS.set('repDone', 0); return route(); }
   if (t.dataset.block) return setBlock(t.dataset.block);
   if (t.dataset.day) { LS.set('schedDay', { id: t.dataset.day, on: today() }); return route(); }
   if (t.dataset.goday) { LS.set('schedDay', { id: t.dataset.goday, on: today() }); }
@@ -822,8 +859,10 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'doinstall') return doInstall();
   if (t.dataset.act === 'closeinstall') return togglePage('install');
 });
+document.addEventListener('input', e => { const t = e.target; if (t.dataset && t.dataset.rdraft) { const d = LS.get('repDraft', {}); d[t.dataset.rdraft] = t.value; LS.set('repDraft', d); } });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.rdraft) { const d = LS.get('repDraft', {}); d[t.dataset.rdraft] = t.value; LS.set('repDraft', d); }
   if (t.dataset.check !== undefined) { const d = LS.get('check', {}); d[t.dataset.check] = t.checked; LS.set('check', d); t.closest('.check').classList.toggle('done', t.checked); }
   if (t.dataset.classsel) { LS.set('myClass', t.value); const m = C.classes[t.value]; if (m) { LS.set('block', m[0]); rebuild(); } return route(); }
   if (t.dataset.draft && t.type === 'radio') { const d = LS.get('fbDraft', {}); d[t.dataset.draft] = t.value; LS.set('fbDraft', d); }
