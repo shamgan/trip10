@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.6.0';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -339,15 +339,27 @@ function gallery(ph) {
 }
 /* "מה להביא לטיול?" בעמוד הראשי – עד רגע היציאה (equipmentUntil, שעון ישראל). אחר כך רק ב"עוד" ← רשימת ציוד */
 const equipOn = () => Date.now() < Date.parse(C.equipmentUntil || '2000-01-01T00:00:00+02:00');
+const PICKUP = { lat: 31.8988, lon: 34.8278 }; /* רחבת הכורכר ברחוב גורדיסקי, מאחורי בית העלמין תר"ן – לפי צילום האוויר במצגת התדריך */
 function equipCard() {
-  /* כפתור בולט שעובר לרשימת הציוד. יורד מהעמוד הראשי ברגע היציאה (equipmentUntil). */
-  if (!equipOn()) return '';
-  const done = LS.get('check', {}), n = C.checklist.filter(t => done[t]).length;
-  return `<a class="equipbtn" href="#checklist"><i aria-hidden="true">🎒</i><span><b>מה להביא לטיול?</b><small>${n ? `ארזתם ${n} מתוך ${C.checklist.length}` : 'רשימת הציוד המלאה'}</small></span><i class="arr" aria-hidden="true">‹</i></a>`;
+  /* מתחת לשעות: "ניווט לנקודת האיסוף" ו"רשימת ציוד" זה לצד זה. הציוד יורד ברגע היציאה (equipmentUntil), הניווט עד 06:30 */
+  const navOn = Date.now() < Date.parse(C.tripDates.start + 'T06:30:00+02:00');
+  const eq = equipOn() ? `<a class="actbtn eq" href="#checklist"><i aria-hidden="true">🎒</i><span>רשימת ציוד</span></a>` : '';
+  const nav = navOn ? `<button type="button" class="actbtn nav" data-act="navpick"><i aria-hidden="true">🧭</i><span>ניווט לנקודת האיסוף</span></button>` : '';
+  return eq || nav ? `<div class="actrow${eq && nav ? '' : ' one'}">${nav}${eq}</div>` : '';
+}
+function navPickup() {
+  const g = `https://www.google.com/maps/dir/?api=1&destination=${PICKUP.lat},${PICKUP.lon}`, w = `https://waze.com/ul?ll=${PICKUP.lat},${PICKUP.lon}&navigate=yes`;
+  modal('ניווט לנקודת האיסוף', `<p>רחבת הכורכר ברחוב גורדיסקי, מאחורי בית העלמין תר"ן. מגיעים ב-06:00.</p>
+    <div class="navopts"><a class="btn block" href="${w}" target="_blank" rel="noopener">Waze</a><a class="btn secondary block" href="${g}" target="_blank" rel="noopener">Google Maps</a></div>
+    <p class="small"><a href="#depart">צילום אוויר של המקום</a></p>`, [['סגירה']]);
+}
+function returnLine() {
+  if (today() > C.tripDates.end) return '';
+  return `<a class="retline" href="#depart"><span aria-hidden="true">🏠</span> חזרה משוערת: יום שלישי 22.12, בסביבות 19:00 <span class="tk-go">פרטי הפיזור ‹</span></a>`;
 }
 function departureCard() {
   const x = C.departure;
-  return `<div class="card"><h2>🚌 נקודת היציאה והחזרה</h2><img class="depimg" src="${esc(x.img)}" alt="${esc(x.alt)}" loading="lazy"><p>${esc(x.text)}</p></div>`;
+  return `<div class="card"><h2>🚌 נקודת היציאה והחזרה</h2><img class="depimg" src="${esc(x.img)}" alt="${esc(x.alt)}" loading="lazy"><p>${esc(x.text)}</p><button type="button" class="actbtn nav" style="width:100%" data-act="navpick"><i aria-hidden="true">🧭</i><span>ניווט לנקודת האיסוף</span></button></div>`;
 }
 function goalsCard() {
   return `<div class="card soft"><h2>🎯 מטרות הטיול</h2><ul class="benefits">${C.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>`;
@@ -391,17 +403,17 @@ function viewNow() {
   const notSaved = ''; /* מצב השמירה מוצג רק למעלה (✓ נשמר בטלפון), במקום אחד, כדי שלא תהיה סתירה */
   const pick = blockId() ? '' : pickCard();
   if (fbOpen() || t > C.tripDates.end) return viewFinale(notices);
-  const peanut = C.allergy ? `<a class="strip slim" href="#rules" role="note"><b><span aria-hidden="true">🥜</span> ${esc(C.allergy.title)}.</b> יש בטיול אלרגיה מסכנת חיים.</a>` : '';
+  const peanut = C.allergy ? `<a class="strip slim" href="#rules" role="note"><b><span aria-hidden="true">🥜</span> ${esc(C.allergy.title)}.</b> אין להביא במבה ומוצרים המכילים בוטנים.</a>` : '';
   const mine = blockId() ? blockSeg() : '';
   if (t < C.tripDates.start) {
     const days = Math.round((new Date(C.tripDates.start) - new Date(t)) / 864e5);
     h += heroBlock('entry', 'טיול שנתי שכבה י\' במרכז הנגב', days === 1 ? 'מחר יוצאים!' : `עוד ${days} ימים`).replace('class="hero ', 'class="hero home ') + ticket();
-    h += '<div class="pad">' + notices + equipCard() + pick + myPlanCard() + peanut + notSaved + homeGrid();
+    h += '<div class="pad">' + notices + equipCard() + returnLine() + pick + myPlanCard() + peanut + notSaved + homeGrid();
   } else if (d) {
     const n = C.days.indexOf(d) + 1;
     h += heroBlock(d.routes[0], `${esc(d.weekday)}, יום ${n} מתוך ${C.days.length}${blockId() ? ' · ' + esc(C.blockName) : ''}`, blockId() ? d.title : (n === 1 ? 'היום הראשון' : 'היום השני')).replace('class="hero ', 'class="hero home ');
     if (n === 1 && Date.now() < Date.parse(C.tripDates.start + 'T06:30:00+02:00')) h += ticket();
-    h += '<div class="pad">' + notices + equipCard() + pick + (blockId() ? nextCard(d) + myPlanCard() : '') + window.TripExtras.forecastCard() + (n === 1 ? peanut : '') + notSaved + homeGrid() + window.TripExtras.challengeCard();
+    h += '<div class="pad">' + notices + equipCard() + pick + (blockId() ? nextCard(d) + returnLine() + myPlanCard() : '') + window.TripExtras.forecastCard() + (n === 1 ? peanut : '') + notSaved + homeGrid() + window.TripExtras.challengeCard();
   } else {
     h += heroBlock('avdat', 'מרכז הנגב · תשפ"ז', 'טיול שנתי שכבה י\'').replace('class="hero ', 'class="hero home ');
     h += '<div class="pad">' + notices + pick + homeGrid();
@@ -854,6 +866,7 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'update') return checkUpdates();
   if (t.dataset.act === 'fbsend') return fbSubmit(t.dataset.k);
   if (t.dataset.act === 'repsend') return repSubmit();
+  if (t.dataset.act === 'navpick') return navPickup();
   if (t.dataset.act === 'repagain') { LS.set('repDone', 0); return route(); }
   if (t.dataset.block) return setBlock(t.dataset.block);
   if (t.dataset.day) { LS.set('schedDay', { id: t.dataset.day, on: today() }); return route(); }

@@ -429,3 +429,14 @@ form[data-rep] textarea::placeholder{color:#8a7d70}
 .mp-change summary{cursor:pointer;color:var(--primary);font-weight:800;min-height:40px;display:flex;align-items:center}
 .mp-change .blockseg{margin-top:10px}
 .hero-entry{--hero-g:linear-gradient(135deg,#b8461f 0%,#7c2d12 50%,#1e3a5f 100%);background-position:center 60%}
+/* מתחת לשעות: ניווט + ציוד זה לצד זה */
+.actrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}
+.actrow.one{grid-template-columns:1fr}
+.actbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;padding:10px;border-radius:16px;font:inherit;font-weight:800;font-size:1.05rem;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;border:0}
+.actbtn i{font-style:normal;font-size:1.5rem}
+.actbtn.nav{background:var(--accent);color:#fff}
+.actbtn.eq{background:var(--primary);color:#fff}
+.actbtn:focus-visible{outline:3px solid #000;outline-offset:3px}
+.retline{display:flex;align-items:center;gap:6px;margin:10px 0 0;padding:10px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:.95rem}
+.navopts{display:grid;gap:10px;margin:12px 0}
+#installBtn{display:none!important}
