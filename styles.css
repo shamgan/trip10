@@ -410,6 +410,6 @@ body.nomotion .gi:active{transform:none}
 @media (max-width:600px){.installbtn .ib-l{display:none}.installbtn .ib-s{display:inline}}
 .equipbtn+.card.pick{margin-top:12px}
 @media (max-width:600px){.brand-title .long{display:none}.brand-title .short{display:inline}}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:-1px;padding:0;border:0}
 form[data-rep] select{width:100%;min-height:48px;font-size:1.05rem}
 form[data-rep] textarea::placeholder{color:#8a7d70}
