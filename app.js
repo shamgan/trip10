@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.3.0';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -84,11 +84,15 @@ function blockSeg() {
   const b = blockId();
   return `<div class="seg blockseg" role="group" aria-label="בחירת גוש"><span class="seg-l">הגוש שלי:</span>${['a', 'b'].map(k => `<button data-block="${k}" aria-pressed="${b === k}">${esc(C.blocks[k].name)}<small class="cls">כיתות ${esc(blockClasses(k).join(', '))}</small></button>`).join('')}</div>`;
 }
+/* לפני בחירת גוש לא מציגים תוכנית של אף גוש, כדי שתלמיד מגוש ב' לא יסתמך בטעות על התוכנית של גוש א' */
+function pickCard() {
+  return `<div class="card pick"><h2>מה הכיתה שלכם?</h2><p class="small">ככה נדע באיזה גוש אתם ונציג את התוכנית שלכם. שני הגושים הולכים באותם מסלולים, בסדר הפוך.</p>${classCard()}<p class="small muted" style="margin:10px 0 4px">או בחרו גוש:</p>${blockSeg()}</div>`;
+}
 function classCard() {
   if (Date.now() < Date.parse(C.classMapFrom || '2000-01-01')) return `<p class="small muted">חלוקת הכיתות לגושים תפורסם ביום הטיול. עד אז אפשר לעבור בין הגושים ולראות את התוכנית של כל אחד.</p>`;
   const sel = LS.get('myClass', '');
   const m = C.classes[sel];
-  return `<div class="card soft"><label class="fb-l" for="classSel">באיזו כיתה אתם?</label>
+  return `<div class="classpick"><label class="fb-l" for="classSel">באיזו כיתה אתם?</label>
     <select id="classSel" data-classsel="1"><option value="">בחרו כיתה</option>${Object.keys(C.classes).sort((x, y) => parseInt(x.slice(1)) - parseInt(y.slice(1))).map(k => `<option ${k === sel ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>
     ${m ? `<p><b>כיתה ${esc(sel)}: ${esc(C.blocks[m[0]].name)}, אוטובוס ${m[1]}.</b></p>` : ''}
     <p class="small muted">לפי חלוקת האוטובוסים של הצוות. בכל ספק – ההנחיה של המחנך/ת היא הקובעת.</p></div>`;
@@ -334,12 +338,10 @@ function gallery(ph) {
 /* "מה להביא לטיול?" בעמוד הראשי – עד רגע היציאה (equipmentUntil, שעון ישראל). אחר כך רק ב"עוד" ← רשימת ציוד */
 const equipOn = () => Date.now() < Date.parse(C.equipmentUntil || '2000-01-01T00:00:00+02:00');
 function equipCard() {
+  /* כפתור בולט שעובר לרשימת הציוד. יורד מהעמוד הראשי ברגע היציאה (equipmentUntil). */
   if (!equipOn()) return '';
   const done = LS.get('check', {}), n = C.checklist.filter(t => done[t]).length;
-  return `<section class="card equip" aria-labelledby="equipH"><h2 id="equipH">🎒 מה להביא לטיול?</h2>
-    <p class="small">אפשר לסמן כל מה שכבר ארזתם (${n} מתוך ${C.checklist.length}). הסימונים נשמרים רק בטלפון שלכם.</p>` +
-    C.checklist.map(t => `<label class="check ${done[t] ? 'done' : ''}"><input type="checkbox" data-check="${esc(t)}" ${done[t] ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('') +
-    `<p class="small muted">🥜 בלי במבה ובלי מוצרים שמכילים בוטנים.</p></section>`;
+  return `<a class="equipbtn" href="#checklist"><i aria-hidden="true">🎒</i><span><b>מה להביא לטיול?</b><small>${n ? `ארזתם ${n} מתוך ${C.checklist.length}` : 'רשימת הציוד המלאה'}</small></span><i class="arr" aria-hidden="true">‹</i></a>`;
 }
 function departureCard() {
   const x = C.departure;
@@ -348,44 +350,51 @@ function departureCard() {
 function goalsCard() {
   return `<div class="card soft"><h2>🎯 מטרות הטיול</h2><ul class="benefits">${C.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>`;
 }
-function photoTiles() {
-  return `<div class="tiles">
-    <a class="tile c-terra" href="#routes"><i aria-hidden="true">🥾</i><span>המסלולים</span></a>
-    <a class="tile c-sea2" href="#maps"><i aria-hidden="true">🗺️</i><span>מפות ומיקום</span></a>
-    <a class="tile c-sea" href="#quiz"><i aria-hidden="true">❓</i><span>חידון</span></a>
-    <a class="tile c-sun" href="#rules"><i aria-hidden="true">📋</i><span>נהלים</span></a></div>`;
+/* העמוד הראשי: קצר, מסך אחד בערך. כל המידע עצמו נמצא בעמודים פנימיים, וכאן רק כפתורים אליהם */
+function homeGrid() {
+  const G = (href, e, l) => `<a class="gi" href="#${href}"><i aria-hidden="true">${e}</i><span>${l}</span></a>`;
+  return `<nav class="grid3" aria-label="עמודי האתר">
+    ${G('schedule', '🗓️', 'לוח זמנים')}${G('routes', '🥾', 'המסלולים')}${G('maps', '🗺️', 'מפות ומיקום')}
+    ${G('depart', '🚌', 'יציאה וחזרה')}${G('rules', '📋', 'נהלים')}${G('quiz', '❓', 'חידון')}</nav>`;
+}
+function funRow() {
+  const F = (href, e, l) => `<a class="fun" href="#${href}"><i aria-hidden="true">${e}</i>${l}</a>`;
+  return `<h2 class="sec-h">לזמן הפנוי</h2><div class="funrow">${F('game', '✨', 'שמי המדבר')}${F('bus', '🚌', 'משחקי אוטובוס')}${F('sky', '🌌', 'שמי הלילה')}</div>`;
+}
+function ticket() {
+  return `<a class="ticket" href="#depart"><span class="tk-row"><span><small>יום שני</small><b>21.12</b></span><span><small>מגיעים</small><b>06:00</b></span><span><small>יוצאים</small><b>06:30</b></span></span>
+    <span class="tk-place"><span aria-hidden="true">📍</span> רחבת הכורכר ברחוב גורדיסקי, מאחורי בית העלמין <span class="tk-go">מפה ‹</span></span></a>`;
+}
+function moreTiles() { return funRow() + footer() + '</div>'; }
+function viewDepart() {
+  return `<h1>יציאה וחזרה</h1>${departureCard()}<div class="card soft"><h2>לפני שיוצאים</h2><ol class="steps">${C.beforeTrip.map(t => `<li>${esc(t)}</li>`).join('')}<li>מחכים שלמעלה יופיע <b>"✓ נשמר בטלפון"</b>, ומוסיפים את האתר למסך הבית (רשות).</li><li>עוברים על הנהלים ועל רשימת הציוד.</li></ol>
+      <div class="row"><a class="btn" href="#install">📲 שמירה בטלפון</a><a class="btn secondary" href="#checklist">🎒 ציוד</a></div></div>${goalsCard()}${footer()}`;
 }
 const fbOpen = () => Date.now() >= Date.parse(C.feedbackOpensAt);
 function viewNow() {
   const t = today(), d = todayDay();
   let h = '';
   const notices = C.notices.map(n => `<div class="strip info" role="note"><b>📣 הודעה מהצוות:</b> ${esc(n)}</div>`).join('');
-  const notSaved = (!navigator.serviceWorker || !navigator.serviceWorker.controller) ? `<div class="strip info"><b>📲 האתר עוד לא שמור בטלפון.</b> השאירו אותו פתוח עם אינטרנט עד שיופיע "✓ נשמר בטלפון". <a href="#install">איך שומרים</a></div>` : '';
-  const pick = blockId() ? '' : `<div class="card pick"><h2>באיזה גוש אתם?</h2><p class="small">הטיול יוצא בשני גושים שהולכים באותם מסלולים, בסדר הפוך. בחרו גוש כדי לראות את התוכנית שלכם.</p>${blockSeg()}${classCard()}</div>`;
+  const notSaved = ''; /* מצב השמירה מוצג רק למעלה (✓ נשמר בטלפון), במקום אחד, כדי שלא תהיה סתירה */
+  const pick = blockId() ? '' : pickCard();
   if (fbOpen() || t > C.tripDates.end) return viewFinale(notices);
+  const peanut = C.allergy ? `<a class="strip slim" href="#rules" role="note"><b><span aria-hidden="true">🥜</span> ${esc(C.allergy.title)}.</b> יש בטיול אלרגיה מסכנת חיים.</a>` : '';
+  const mine = blockId() ? blockSeg() : '';
   if (t < C.tripDates.start) {
     const days = Math.round((new Date(C.tripDates.start) - new Date(t)) / 864e5);
-    h += heroBlock(C.days[0].routes[0], 'לקראת הטיול · מרכז הנגב', days === 1 ? 'מחר יוצאים!' : `עוד ${days} ימים`);
-    h += dayChips(null) + '<div class="pad">' + notices + equipCard() + allergyCard() + notSaved + pick + (blockId() ? blockSeg() : '');
-    h += `<h2 class="sec-h">היום הראשון · ${esc(C.blockName)}</h2>` + nextCard(C.days[0]) + routeCards(C.days[0], 'יום 1');
-    h += departureCard();
-    h += `<div class="card soft"><h2>לפני שיוצאים</h2><ol class="steps">${C.beforeTrip.map(t => `<li>${esc(t)}</li>`).join('')}<li>מחכים שלמעלה יופיע <b>"✓ נשמר בטלפון"</b>, ומוסיפים את האתר למסך הבית (רשות).</li><li>עוברים על הנהלים ועל רשימת הציוד.</li></ol>
-      <div class="row"><a class="btn" href="#install">📲 שמירה בטלפון</a><a class="btn secondary" href="#checklist">🎒 ציוד</a></div></div>` + goalsCard();
+    h += heroBlock(C.days[0].routes[0], 'טיול שנתי שכבה י\' במרכז הנגב', days === 1 ? 'מחר יוצאים!' : `עוד ${days} ימים`).replace('class="hero ', 'class="hero home ') + ticket();
+    h += '<div class="pad">' + notices + pick + equipCard() + peanut + notSaved + homeGrid() + mine;
   } else if (d) {
     const n = C.days.indexOf(d) + 1;
-    h += heroBlock(d.routes[0], `${esc(d.weekday)} · יום ${n} מתוך ${C.days.length} · ${esc(C.blockName)}`, d.title);
-    h += dayChips(d.id) + '<div class="pad">' + notices + equipCard() + pick + window.TripExtras.forecastCard() + (n === 1 ? allergyCard() : '') + notSaved;
-    h += nextCard(d) + window.TripExtras.challengeCard() + routeCards(d, 'מסלול היום');
-    h += `<a class="btn block" href="#maps">🗺️ המפות של היום, עם המיקום שלי</a>` + (blockId() ? blockSeg() : '');
+    h += heroBlock(d.routes[0], `${esc(d.weekday)}, יום ${n} מתוך ${C.days.length}${blockId() ? ' · ' + esc(C.blockName) : ''}`, blockId() ? d.title : (n === 1 ? 'היום הראשון' : 'היום השני')).replace('class="hero ', 'class="hero home ');
+    if (n === 1 && Date.now() < Date.parse(C.tripDates.start + 'T06:30:00+02:00')) h += ticket();
+    h += '<div class="pad">' + notices + pick + equipCard() + (blockId() ? nextCard(d) : '') + window.TripExtras.forecastCard() + (n === 1 ? peanut : '') + notSaved + homeGrid() + window.TripExtras.challengeCard() + mine;
   } else {
-    h += heroBlock('avdat', 'מרכז הנגב · תשפ"ז', 'טיול שנתי שכבה י\'');
-    h += '<div class="pad">' + notices + pick;
+    h += heroBlock('avdat', 'מרכז הנגב · תשפ"ז', 'טיול שנתי שכבה י\'').replace('class="hero ', 'class="hero home ');
+    h += '<div class="pad">' + notices + pick + homeGrid();
   }
   h += moreTiles();
   return h;
-}
-function moreTiles() {
-  return photoTiles() + `<div class="tiles two"><a class="tile c-sea2" href="#bus"><i aria-hidden="true">🚌</i><span>משחקי אוטובוס</span></a><a class="tile c-night" href="#sky"><i aria-hidden="true">🌌</i><span>שמי הלילה</span></a></div><a class="gamecard" href="#game"><span aria-hidden="true">✨</span><div><b>שמי המדבר</b><small>משחק שיתופי בזוגות – כל חבר/ה חדש/ה = כוכב</small></div></a>` + updateCard() + footer() + '</div>';
 }
 /* עמוד הסיום: מרגע פתיחת המשוב זה העמוד הראשי. ימי הטיול ממשיכים בנפרד (#trip) */
 function viewFinale(notices) {
@@ -408,6 +417,7 @@ function viewSchedule() {
   /* בחירת יום נזכרת רק לאותו תאריך – בכל יום חדש הלו"ז נפתח על היום הנוכחי */
   const sd = LS.get('schedDay', null), sel = (sd && sd.on === today()) ? sd.id : (todayDay() || C.days[0]).id;
   const d = C.days.find(x => x.id === sel) || C.days[0];
+  if (!blockId()) return `<h1>לוח זמנים</h1>${pickCard()}${departureCard()}${footer()}`;
   return `<h1>לוח זמנים</h1>${blockSeg()}
     <div class="daytabs" role="tablist" aria-label="בחירת יום">${C.days.map((x, i) => `<button role="tab" aria-selected="${x.id === d.id}" data-day="${x.id}">יום ${i + 1}<span class="sub">${fmtDate(x.date)}</span></button>`).join('')}</div>
     <div class="card" role="tabpanel"><div class="kicker">${esc(d.weekday)} · ${esc(C.blockName)}</div><h2>${esc(d.title)}</h2>${schedList(d, d.date === today())}</div>
@@ -438,6 +448,7 @@ function viewMaps() {
     ${mapViewer(sel)}<p class="small muted">המיקום מוצג רק בטלפון שלך ולא נשלח לאף אחד. ה-GPS עובד גם בלי קליטה, אבל צורך סוללה – כבו אותו כשלא צריך. בזמן הליכה במסלול – הטלפון בכיס.</p>${footer()}`;
 }
 function viewRoutes() {
+  if (!blockId()) return `<h1>המסלולים</h1>${pickCard()}<h2 class="sec-h">ארבעת המסלולים</h2>` + C.routes.map(r => routeCards({ routes: [r.id] }, `מסלול ${r.num}`)).join('') + footer();
   return `<h1>המסלולים</h1>${blockSeg()}` + C.days.map((d, i) => `<h2 class="sec-h">יום ${i + 1} · ${esc(d.weekday)} ${fmtDate(d.date)}</h2>` + routeCards(d, `יום ${i + 1}`)).join('') +
     `<div class="card soft"><h2>🏠 לינה: ${esc(C.lodging.title)}</h2><p>${esc(C.lodging.text)}</p>${gallery(C.lodging.photos)}</div>
      <div class="card soft"><h2>🌄 ${esc(C.bengurion.title)}</h2><p>${esc(C.bengurion.text)} <a href="#learn-bengurion">קצת רקע</a></p>${gallery(C.bengurion.photos)}</div>` + footer();
@@ -445,7 +456,7 @@ function viewRoutes() {
 function viewRoute(id) {
   const r = routeOf(id); if (!r) return viewRoutes();
   const d = C.days.find(x => x.routes.includes(r.id)); const n = C.days.indexOf(d) + 1;
-  return heroBlock(r.id, `יום ${n} · ${esc(d.weekday)} ${fmtDate(d.date)} · ${esc(C.blockName)}`, r.name, `<a class="hero-back" href="#routes">→ כל המסלולים</a>`).replace('<h1>', `<h1>${badge(r)}`) +
+  return heroBlock(r.id, blockId() ? `יום ${n} · ${esc(d.weekday)} ${fmtDate(d.date)} · ${esc(C.blockName)}` : `מסלול ${r.num} · היום תלוי בגוש`, r.name, `<a class="hero-back" href="#routes">→ כל המסלולים</a>`).replace('<h1>', `<h1>${badge(r)}`) +
     `<div class="pad">
     <div class="card"><h2>על המסלול</h2><p>${esc(r.about)}</p>
       <dl class="facts">${r.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
@@ -772,14 +783,14 @@ async function doInstall() {
 }
 
 /* ---------- router ---------- */
-const TITLES = { now: 'עכשיו', schedule: 'לוח זמנים', maps: 'מפות', quiz: 'חידון', more: 'עוד', routes: 'המסלולים', rules: 'נהלים', learn: 'העשרה', checklist: 'רשימת ציוד', feedback: 'משוב', install: 'התקנה והסרה', report: 'דיווח על טעות', game: 'שמי המדבר', bus: 'משחקי אוטובוס', sky: 'שמי הלילה', a11y: 'נגישות', about: 'אודות' };
+const TITLES = { now: 'עכשיו', schedule: 'לוח זמנים', maps: 'מפות', quiz: 'חידון', more: 'עוד', routes: 'המסלולים', rules: 'נהלים', learn: 'העשרה', checklist: 'רשימת ציוד', feedback: 'משוב', install: 'התקנה והסרה', report: 'דיווח על טעות', depart: 'יציאה וחזרה', game: 'שמי המדבר', bus: 'משחקי אוטובוס', sky: 'שמי הלילה', a11y: 'נגישות', about: 'אודות' };
 function route() {
   stopGeo(); zoom = 1;
   if (isEnded()) { $('#main').innerHTML = viewEnded(); document.querySelector('.tabbar').style.display = 'none'; document.title = 'הטיול הסתיים'; return; }
   const h = (location.hash || '#now').slice(1);
   const [page, arg] = h.includes('-') ? [h.slice(0, h.indexOf('-')), h.slice(h.indexOf('-') + 1)] : [h, null];
   const views = { now: viewNow, schedule: viewSchedule, maps: viewMaps, quiz: () => viewQuiz(arg), more: viewMore, routes: viewRoutes, route: () => viewRoute(arg), trip: () => viewTrip(arg),
-    report: viewReport, game: () => window.TripGame.view(arg), bus: () => window.TripExtras.viewBus(arg), sky: () => window.TripExtras.viewSky(), rules: viewRules, learn: () => viewLearn(arg), checklist: viewChecklist, feedback: () => { setTimeout(() => { location.hash = '#now'; }, 0); return viewNow(); }, install: viewInstall, a11y: viewA11y, about: viewAbout };
+    report: viewReport, depart: viewDepart, game: () => window.TripGame.view(arg), bus: () => window.TripExtras.viewBus(arg), sky: () => window.TripExtras.viewSky(), rules: viewRules, learn: () => viewLearn(arg), checklist: viewChecklist, feedback: () => { setTimeout(() => { location.hash = '#now'; }, 0); return viewNow(); }, install: viewInstall, a11y: viewA11y, about: viewAbout };
   const v = views[page] || viewNow;
   $('#main').innerHTML = v();
   document.body.classList.toggle('bleed', page === 'now' || page === 'route' || page === 'trip' || !views[page]);
@@ -847,16 +858,9 @@ if ('serviceWorker' in navigator) {
   const eqCheck = () => { const now = equipOn(); if (now !== eqWas) { eqWas = now; const h = (location.hash || '#now').slice(1); if (h === 'now' || h === '') route(); } };
   setInterval(eqCheck, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) eqCheck(); });
   if (!isEnded() && !LS.get('agreed', false)) {
-    modal('ברוכים הבאים לאתר הטיול', `<p><b>טיול שנתי שכבה י' תשפ"ז</b> – מופק על ידי תיכון דה-שליט, רחובות.</p>
-      <ul><li>מיזם בית ספרי לרווחת התלמידים, לשימוש פנימי בלבד וללא כוונות רווח. אין להעביר את הקישור מחוץ לטיול.</li>
-      <li>השימוש רשות. אין הרשמה, ואין איסוף מידע אישי.</li>
-      <li>🤖 האתר והתוכן נבנו בעזרת בינה מלאכותית – ייתכנו טעויות.</li>
-      <li>האתר אינו כלי ניווט או בטיחות. הוראות הצוות קודמות תמיד.</li></ul>
-      <div class="card notice" style="margin:10px 0 0"><b>📲 כדי שהאתר יעבוד גם בלי קליטה:</b>
-      <ol class="steps" style="margin:6px 0 0"><li>השאירו את האתר פתוח עד שלמעלה יופיע <b>"✓ נשמר בטלפון"</b>.</li>
-      <li>מומלץ להוסיף למסך הבית: ${/iphone|ipad|ipod/i.test(navigator.userAgent) ? 'ב-Safari: כפתור השיתוף (או … ואז "שיתוף") ← <b>"הוסף למסך הבית"</b>' : 'ב-Chrome: תפריט ⋮ ← <b>"הוספה למסך הבית"</b>'}.</li>
-      <li>בדיקה: מצב טיסה, סגירה ופתיחה מחדש.</li></ol>
-      <a href="#install">הוראות מלאות (התקנה והסרה)</a></div>
-      <p class="small"><a href="#about">לקריאת ההצהרות המלאות</a></p>`, [['קראתי והבנתי']], () => LS.set('agreed', true));
+    modal('ברוכים הבאים לאתר הטיול', `<ul><li>אתר בית ספרי לטיול, לשימוש פנימי בלבד. אין הרשמה ואין איסוף מידע אישי.</li>
+      <li>🤖 נבנה בעזרת בינה מלאכותית, ולכן ייתכנו טעויות. הוראות הצוות קודמות תמיד.</li>
+      <li>📲 כדי שיעבוד גם בלי קליטה, השאירו אותו פתוח עד שלמעלה יופיע "✓ נשמר בטלפון".</li></ul>
+      <p class="small"><a href="#about">ההסברים המלאים</a> · <a href="#install">איך שומרים בטלפון</a></p>`, [['קראתי והבנתי']], () => LS.set('agreed', true));
   }
 })();
