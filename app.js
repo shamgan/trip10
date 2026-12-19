@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -311,7 +311,7 @@ function allergyCard(big) { const x = C.allergy; if (!x) return '';
   return big ? `<div class="card allergy" role="note"><h2><span aria-hidden="true">🥜</span> ${esc(x.title)}</h2><p>${esc(x.text)}</p><p class="small">${esc(x.tip)}</p></div>`
              : `<div class="strip" role="note"><b><span aria-hidden="true">🥜</span> ${esc(x.title)}.</b> ${esc(x.text)}</div>`; }
 function heroBlock(cls, kicker, title, extra = '') {
-  const r = routeOf(cls), ph = cls === 'finale' ? (C.bengurion.photos[3] || {}) : (r && r.photos && r.photos[0]) || {};
+  const r = routeOf(cls), ph = cls === 'finale' ? (C.bengurion.photos[3] || {}) : cls === 'entry' ? (C.bengurion.photos[2] || {}) : (r && r.photos && r.photos[0]) || {};
   return `<section class="hero hero-${cls}" ${ph.src ? `style="background-image:linear-gradient(transparent,transparent),url('${esc(ph.src)}')"` : ''}>${ph.alt ? `<span class="sr-only">${esc(ph.alt)}</span>` : ''}${extra}<div class="hero-txt"><div class="hero-k">${kicker}</div><h1>${esc(title)}</h1></div></section>`;
 }
 function dayChips(active, trip) {
@@ -395,7 +395,7 @@ function viewNow() {
   const mine = blockId() ? blockSeg() : '';
   if (t < C.tripDates.start) {
     const days = Math.round((new Date(C.tripDates.start) - new Date(t)) / 864e5);
-    h += heroBlock(C.days[0].routes[0], 'טיול שנתי שכבה י\' במרכז הנגב', days === 1 ? 'מחר יוצאים!' : `עוד ${days} ימים`).replace('class="hero ', 'class="hero home ') + ticket();
+    h += heroBlock('entry', 'טיול שנתי שכבה י\' במרכז הנגב', days === 1 ? 'מחר יוצאים!' : `עוד ${days} ימים`).replace('class="hero ', 'class="hero home ') + ticket();
     h += '<div class="pad">' + notices + equipCard() + pick + myPlanCard() + peanut + notSaved + homeGrid();
   } else if (d) {
     const n = C.days.indexOf(d) + 1;
