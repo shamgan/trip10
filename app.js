@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -772,7 +772,7 @@ function syncHeaderBtns() {
   const cur = (location.hash || '#now').slice(1);
   const a = $('#a11yBtn'), i = $('#installBtn');
   if (a) { a.setAttribute('aria-expanded', cur === 'a11y'); a.classList.toggle('on', cur === 'a11y'); }
-  if (i) { i.setAttribute('aria-expanded', cur === 'install'); i.classList.toggle('on', cur === 'install'); i.textContent = cur === 'install' ? '✕ סגירה' : '📲 להתקנה כאפליקציה';
+  if (i) { i.setAttribute('aria-expanded', cur === 'install'); i.classList.toggle('on', cur === 'install'); i.innerHTML = cur === 'install' ? '✕ סגירה' : '📲 <span class="ib-l">להתקנה כאפליקציה</span><span class="ib-s" aria-hidden="true">התקנה</span>';
     i.hidden = isStandalone() && cur !== 'install'; }
 }
 const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
