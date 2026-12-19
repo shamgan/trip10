@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.5.0';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -353,6 +353,17 @@ function goalsCard() {
   return `<div class="card soft"><h2>🎯 מטרות הטיול</h2><ul class="benefits">${C.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>`;
 }
 /* העמוד הראשי: קצר, מסך אחד בערך. כל המידע עצמו נמצא בעמודים פנימיים, וכאן רק כפתורים אליהם */
+/* אחרי בחירת גוש: כרטיס "התוכנית שלכם" בעמוד הראשי – הגוש, הכיתה והאוטובוס, ואיזה מסלול בכל יום. אפשר לשנות כאן */
+function myPlanCard() {
+  if (!blockId()) return '';
+  const cls = LS.get('myClass', ''), m = C.classes[cls], t = today();
+  const who = m && m[0] === blockId() ? `כיתה ${esc(cls)} · אוטובוס ${m[1]}` : `כיתות ${esc(blockClasses(blockId()).join(', '))}`;
+  const rows = C.days.map((d, i) => { const now = d.date === t;
+    return `<a class="pl-day${now ? ' now' : ''}" href="#schedule" data-goday="${d.id}"><span class="pl-d"><b>${now ? 'היום' : 'יום ' + (i + 1)}</b><small>${esc(d.weekday)} ${fmtDate(d.date)}</small></span>
+      <span class="pl-r">${d.routes.map(id => { const r = routeOf(id); return `<span>${badge(r)} ${esc(r.name.replace(/ \(.*\)$/, ''))}</span>`; }).join('')}</span><i class="arr" aria-hidden="true">‹</i></a>`; }).join('');
+  return `<section class="card myplan" aria-labelledby="mpH"><div class="mp-h"><h2 id="mpH">${esc(C.blockName)}</h2><span class="mp-who">${who}</span></div>${rows}
+    <details class="mp-change"><summary>שינוי כיתה או גוש</summary>${classCard()}${blockSeg()}</details></section>`;
+}
 function homeGrid() {
   const G = (href, e, l) => `<a class="gi" href="#${href}"><i aria-hidden="true">${e}</i><span>${l}</span></a>`;
   return `<nav class="grid3" aria-label="עמודי האתר">
@@ -385,12 +396,12 @@ function viewNow() {
   if (t < C.tripDates.start) {
     const days = Math.round((new Date(C.tripDates.start) - new Date(t)) / 864e5);
     h += heroBlock(C.days[0].routes[0], 'טיול שנתי שכבה י\' במרכז הנגב', days === 1 ? 'מחר יוצאים!' : `עוד ${days} ימים`).replace('class="hero ', 'class="hero home ') + ticket();
-    h += '<div class="pad">' + notices + equipCard() + pick + peanut + notSaved + homeGrid() + mine;
+    h += '<div class="pad">' + notices + equipCard() + pick + myPlanCard() + peanut + notSaved + homeGrid();
   } else if (d) {
     const n = C.days.indexOf(d) + 1;
     h += heroBlock(d.routes[0], `${esc(d.weekday)}, יום ${n} מתוך ${C.days.length}${blockId() ? ' · ' + esc(C.blockName) : ''}`, blockId() ? d.title : (n === 1 ? 'היום הראשון' : 'היום השני')).replace('class="hero ', 'class="hero home ');
     if (n === 1 && Date.now() < Date.parse(C.tripDates.start + 'T06:30:00+02:00')) h += ticket();
-    h += '<div class="pad">' + notices + equipCard() + pick + (blockId() ? nextCard(d) : '') + window.TripExtras.forecastCard() + (n === 1 ? peanut : '') + notSaved + homeGrid() + window.TripExtras.challengeCard() + mine;
+    h += '<div class="pad">' + notices + equipCard() + pick + (blockId() ? nextCard(d) + myPlanCard() : '') + window.TripExtras.forecastCard() + (n === 1 ? peanut : '') + notSaved + homeGrid() + window.TripExtras.challengeCard();
   } else {
     h += heroBlock('avdat', 'מרכז הנגב · תשפ"ז', 'טיול שנתי שכבה י\'').replace('class="hero ', 'class="hero home ');
     h += '<div class="pad">' + notices + pick + homeGrid();

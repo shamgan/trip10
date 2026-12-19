@@ -413,3 +413,18 @@ body.nomotion .gi:active{transform:none}
 .hp{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:-1px;padding:0;border:0}
 form[data-rep] select{width:100%;min-height:48px;font-size:1.05rem}
 form[data-rep] textarea::placeholder{color:#8a7d70}
+/* כרטיס "התוכנית שלכם" */
+.card.myplan{padding:14px 14px 8px;margin-top:12px}
+.mp-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.mp-h h2{margin:0;font-size:1.3rem;color:var(--primary)}
+.mp-who{font-size:.9rem;color:var(--muted);font-weight:700}
+.pl-day{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.pl-day.now{background:var(--surface);border-radius:12px;padding:10px 8px}
+.pl-d{display:flex;flex-direction:column;min-width:74px}
+.pl-d b{font-size:1.05rem}.pl-d small{color:var(--muted);font-size:.82rem;font-weight:600}
+.pl-r{flex:1;display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.98rem}
+.pl-r .badge{margin-inline-end:4px}
+.pl-day .arr{font-style:normal;font-size:1.6rem;color:var(--muted)}
+.mp-change{border-top:1px solid var(--line);margin-top:2px;padding:8px 4px 4px}
+.mp-change summary{cursor:pointer;color:var(--primary);font-weight:800;min-height:40px;display:flex;align-items:center}
+.mp-change .blockseg{margin-top:10px}
