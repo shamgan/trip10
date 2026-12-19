@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -260,8 +260,10 @@ function viewEnded() {
 
 /* ---------- modal + toast ---------- */
 let lastFocus = null;
-function modal(title, html, actions) {
-  lastFocus = document.activeElement;
+let modalOnClose = null;
+function modal(title, html, actions, onClose) {
+  if (!$('#modal').hidden && modalOnClose) { const f = modalOnClose; modalOnClose = null; f(); }
+  lastFocus = document.activeElement; modalOnClose = onClose || null;
   $('#modalTitle').textContent = title; $('#modalBody').innerHTML = html;
   const box = $('#modalActions'); box.innerHTML = '';
   (actions || [['סגור']]).forEach(([label, fn], i) => {
@@ -270,7 +272,8 @@ function modal(title, html, actions) {
   });
   $('#modal').hidden = false; box.querySelector('button').focus();
 }
-function closeModal() { $('#modal').hidden = true; lastFocus && lastFocus.focus && lastFocus.focus(); }
+function hideModal() { if ($('#modal').hidden) return; $('#modal').hidden = true; const f = modalOnClose; modalOnClose = null; f && f(); }
+function closeModal() { hideModal(); lastFocus && lastFocus.focus && lastFocus.focus(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
 function toast(msg) { const t = document.createElement('div'); t.setAttribute('role', 'status'); t.className = 'card notice'; t.style.cssText = 'position:fixed;bottom:84px;right:12px;left:12px;z-index:60;text-align:center;font-weight:700'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 
@@ -785,7 +788,7 @@ function route() {
   document.title = (TITLES[page] || 'טיול') + ' · טיול שנתי י\'';
   syncHeaderBtns();
 }
-window.addEventListener('hashchange', () => { if (!$('#modal').hidden) $('#modal').hidden = true; route(); window.scrollTo(0, 0); $('#main').focus({ preventScroll: true }); });
+window.addEventListener('hashchange', () => { hideModal(); route(); window.scrollTo(0, 0); $('#main').focus({ preventScroll: true }); });
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button, [data-act], [data-goday]'); if (!t) return;
@@ -854,6 +857,6 @@ if ('serviceWorker' in navigator) {
       <li>מומלץ להוסיף למסך הבית: ${/iphone|ipad|ipod/i.test(navigator.userAgent) ? 'ב-Safari: כפתור השיתוף (או … ואז "שיתוף") ← <b>"הוסף למסך הבית"</b>' : 'ב-Chrome: תפריט ⋮ ← <b>"הוספה למסך הבית"</b>'}.</li>
       <li>בדיקה: מצב טיסה, סגירה ופתיחה מחדש.</li></ol>
       <a href="#install">הוראות מלאות (התקנה והסרה)</a></div>
-      <p class="small"><a href="#about">לקריאת ההצהרות המלאות</a></p>`, [['קראתי והבנתי', () => LS.set('agreed', true)]]);
+      <p class="small"><a href="#about">לקריאת ההצהרות המלאות</a></p>`, [['קראתי והבנתי']], () => LS.set('agreed', true));
   }
 })();
