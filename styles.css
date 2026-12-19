@@ -409,3 +409,4 @@ body.nomotion .gi:active{transform:none}
 .installbtn .ib-s{display:none}
 @media (max-width:600px){.installbtn .ib-l{display:none}.installbtn .ib-s{display:inline}}
 .equipbtn+.card.pick{margin-top:12px}
+@media (max-width:600px){.brand-title .long{display:none}.brand-title .short{display:inline}}
