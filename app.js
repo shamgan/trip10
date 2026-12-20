@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.6.5';
+const APP_VERSION = '1.6.6';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -886,7 +886,7 @@ document.addEventListener('click', e => {
   if (t.dataset.os) { LS.set('os', t.dataset.os); return route(); }
   if (t.dataset.fs !== undefined) { const s = LS.get('a11y', {}); s.fs = t.dataset.fs; LS.set('a11y', s); applyA11y(); return route(); }
   if (t.id === 'a11yBtn') return togglePage('a11y');
-  if (t.id === 'installBtn') return togglePage('install');
+  if (t.id === 'installBtn') { if (installEvt && !isStandalone() && (location.hash || '').slice(1) !== 'install') return doInstall(); return togglePage('install'); }
   if (t.dataset.act === 'doinstall') return doInstall();
   if (t.dataset.act === 'closeinstall') return togglePage('install');
 });
