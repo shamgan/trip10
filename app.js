@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.6.8';
+const APP_VERSION = '1.7.0';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -337,6 +337,20 @@ function routeCards(d, kick) {
 function gallery(ph) {
   return ph && ph.length ? `<div class="thumbs">${ph.map(p => `<figure><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.alt)}</figcaption></figure>`).join('')}</div><p class="small muted">התמונות: מתוך מצגת התדריך לתלמידים</p>` : '';
 }
+/* תמונות המסלולים בחלון אחד: לשונית לכל מסלול, תמונות גדולות */
+function photoOrder() { const b = blockId(); return b ? C.days.flatMap(d => d.routes) : C.routes.slice().sort((a, b) => a.num - b.num).map(r => r.id); }
+function photosBody(sel) {
+  const ids = photoOrder(); if (sel !== 'all' && !ids.includes(sel)) sel = 'all';
+  const tabs = `<div class="seg wrap phtabs" role="group" aria-label="בחירת מסלול">${['all', ...ids].map(k => `<button type="button" data-ph="${k}" aria-pressed="${k === sel}">${k === 'all' ? 'הכול' : badge(routeOf(k)) + ' ' + esc(routeOf(k).name.split(' (')[0])}</button>`).join('')}</div>`;
+  const one = r => `<section class="phsec"><h3>${badge(r)} ${esc(r.name)}</h3><div class="pgal">${(r.photos || []).map(p => `<figure><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.alt)}</figcaption></figure>`).join('')}</div><a class="textlink" href="#route-${r.id}">על המסלול והעשרה ←</a></section>`;
+  return tabs + (sel === 'all' ? ids.map(id => one(routeOf(id))).join('') : one(routeOf(sel))) + '<p class="small muted">התמונות: מתוך מצגת התדריך לתלמידים</p>';
+}
+function photosModal(sel) { modal('📷 תמונות המסלולים', photosBody(sel || 'all')); }
+function photoBtn(sel, label) { return `<button type="button" class="photobtn" data-act="photos" data-r="${sel}"><i aria-hidden="true">📷</i><span>${label}</span></button>`; }
+function enrichCard(r) {
+  if (!r.enrich) return '';
+  return `<div class="card enrich"><h2>🌿 העשרה קצרה</h2>${r.enrich.map(([k, v]) => `<div class="en-row"><b>${esc(k)}</b><p>${esc(v)}</p></div>`).join('')}${r.enrichSrc ? `<p class="small muted">המידע: ${esc(r.enrichSrc)}</p>` : ''}</div>`;
+}
 /* "מה להביא לטיול?" בעמוד הראשי – עד רגע היציאה (equipmentUntil, שעון ישראל). אחר כך רק ב"עוד" ← רשימת ציוד */
 const equipOn = () => Date.now() < Date.parse(C.equipmentUntil || '2000-01-01T00:00:00+02:00');
 const PICKUP = { lat: 31.8988, lon: 34.8278 }; /* רחבת הכורכר ברחוב גורדיסקי, מאחורי בית העלמין תר"ן – לפי צילום האוויר במצגת התדריך */
@@ -476,11 +490,12 @@ function viewMaps() {
   const order = ['overview', ...C.days.flatMap(d => d.routes)];
   return `<h1>מפות</h1>${blockSeg()}<div class="seg wrap" role="group" aria-label="בחירת מפה">${order.map(k => `<button data-map="${k}" aria-pressed="${k === sel}">${esc(label(k))}</button>`).join('')}</div>
     ${sel === 'overview' ? '' : `<p class="small"><span class="sw-purple" aria-hidden="true"></span> הקו הסגול: מסלול ההליכה · 🚩 הדגלים הצהובים: קצות המקטע${sel === 'avdat' ? ' · במסלול עין עבדת הולכים בעלייה בלבד' : ''}.</p>`}
+    ${photoBtn(sel === 'overview' ? 'all' : sel, sel === 'overview' ? 'תמונות של כל המסלולים' : 'תמונות המסלול: ' + esc(MAPS[sel].title))}
     ${mapViewer(sel)}<p class="small muted">המיקום מוצג רק בטלפון שלך ולא נשלח לאף אחד. ה-GPS עובד גם בלי קליטה, אבל צורך סוללה – כבו אותו כשלא צריך. בזמן הליכה במסלול – הטלפון בכיס.</p>${footer()}`;
 }
 function viewRoutes() {
-  if (!blockId()) return `<h1>המסלולים</h1>${pickCard()}<h2 class="sec-h">ארבעת המסלולים</h2>` + C.routes.map(r => routeCards({ routes: [r.id] }, `מסלול ${r.num}`)).join('') + footer();
-  return `<h1>המסלולים</h1>${blockSeg()}` + C.days.map((d, i) => `<h2 class="sec-h">יום ${i + 1} · ${esc(d.weekday)} ${fmtDate(d.date)}</h2>` + routeCards(d, `יום ${i + 1}`)).join('') +
+  if (!blockId()) return `<h1>המסלולים</h1>${photoBtn('all', 'תמונות של כל המסלולים')}${pickCard()}<h2 class="sec-h">ארבעת המסלולים</h2>` + C.routes.map(r => routeCards({ routes: [r.id] }, `מסלול ${r.num}`)).join('') + footer();
+  return `<h1>המסלולים</h1>${blockSeg()}${photoBtn('all', 'תמונות של כל המסלולים')}` + C.days.map((d, i) => `<h2 class="sec-h">יום ${i + 1} · ${esc(d.weekday)} ${fmtDate(d.date)}</h2>` + routeCards(d, `יום ${i + 1}`)).join('') +
     `<div class="card soft"><h2>🏠 לינה: ${esc(C.lodging.title)}</h2><p>${esc(C.lodging.text)}</p>${gallery(C.lodging.photos)}</div>
      <div class="card soft"><h2>🌄 ${esc(C.bengurion.title)}</h2><p>${esc(C.bengurion.text)} <a href="#learn-bengurion">קצת רקע</a></p>${gallery(C.bengurion.photos)}</div>` + footer();
 }
@@ -491,6 +506,8 @@ function viewRoute(id) {
     `<div class="pad">
     <div class="card"><h2>על המסלול</h2><p>${esc(r.about)}</p>
       <dl class="facts">${r.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
+    ${photoBtn(r.id, 'תמונות המסלול')}
+    ${enrichCard(r)}
     ${gallery(r.photos)}
     <div class="card warn"><h2>⚠️ דגשים למסלול</h2>${r.rules.map(t => `<div class="rule"><span aria-hidden="true">•</span><div>${esc(t)}</div></div>`).join('')}
       <a class="textlink" href="#rules">כל הנהלים ←</a></div>
@@ -874,6 +891,8 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'repsend') return repSubmit();
   if (t.dataset.act === 'navpick') return navPickup();
   if (t.dataset.act === 'changeblock') return changeBlockModal();
+  if (t.dataset.act === 'photos') return photosModal(t.dataset.r);
+  if (t.dataset.ph) { $('#modalBody').innerHTML = photosBody(t.dataset.ph); const b = $('#modalBody [aria-pressed="true"]'); b && b.focus(); $('#modalBody').closest('.modal-box').scrollTop = 0; return; }
   if (t.dataset.act === 'repagain') { LS.set('repDone', 0); return route(); }
   if (t.dataset.block) return setBlock(t.dataset.block);
   if (t.dataset.day) { LS.set('schedDay', { id: t.dataset.day, on: today() }); return route(); }
