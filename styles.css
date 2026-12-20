@@ -440,3 +440,8 @@ form[data-rep] textarea::placeholder{color:#8a7d70}
 .retline{display:flex;align-items:center;gap:6px;margin:10px 0 0;padding:10px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:.95rem}
 .navopts{display:grid;gap:10px;margin:12px 0}
 #installBtn{display:none!important}
+.mp-h{align-items:center;flex-wrap:nowrap}
+.mp-h>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mp-btn{flex:none;font:inherit;font-weight:800;font-size:.95rem;color:var(--primary);background:#fff;border:2px solid var(--primary);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.mp-btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.modal .classpick select{width:100%;min-height:48px;font-size:1.05rem}

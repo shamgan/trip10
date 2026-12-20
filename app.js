@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.6.1';
+const APP_VERSION = '1.6.2';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -78,7 +78,7 @@ function rebuild() {
   C.extras.forecastPlaces = {}; C.days.forEach(d => { C.extras.forecastPlaces[d.id] = d.forecast; });
   setTimeout(() => { try { fbFlush(); } catch (e) {} }, 800);
 }
-function setBlock(b) { LS.set('block', b); rebuild(); route(); toast(`נבחר ${C.blockName}`); }
+function setBlock(b) { LS.set('block', b); rebuild(); hideModal(); route(); toast(`נבחר ${C.blockName}`); }
 const blockClasses = k => Object.keys(C.classes).filter(x => C.classes[x][0] === k).sort((x, y) => parseInt(x.slice(1)) - parseInt(y.slice(1)));
 function blockSeg() {
   const b = blockId();
@@ -373,8 +373,13 @@ function myPlanCard() {
   const rows = C.days.map((d, i) => { const now = d.date === t;
     return `<a class="pl-day${now ? ' now' : ''}" href="#schedule" data-goday="${d.id}"><span class="pl-d"><b>${now ? 'היום' : 'יום ' + (i + 1)}</b><small>${esc(d.weekday)} ${fmtDate(d.date)}</small></span>
       <span class="pl-r">${d.routes.map(id => { const r = routeOf(id); return `<span>${badge(r)} ${esc(r.name.replace(/ \(.*\)$/, ''))}</span>`; }).join('')}</span><i class="arr" aria-hidden="true">‹</i></a>`; }).join('');
-  return `<section class="card myplan" aria-labelledby="mpH"><div class="mp-h"><h2 id="mpH">${esc(C.blockName)}</h2><span class="mp-who">${who}</span></div>${rows}
-    <details class="mp-change"><summary>שינוי כיתה או גוש</summary>${classCard()}${blockSeg()}</details></section>`;
+  return `<section class="card myplan" aria-labelledby="mpH"><div class="mp-h"><div><h2 id="mpH">${esc(C.blockName)}</h2><span class="mp-who">${who}</span></div>
+    <button type="button" class="mp-btn" data-act="changeblock">✎ שינוי גוש</button></div>${rows}</section>`;
+}
+function changeBlockModal() {
+  const b = blockId();
+  const btns = ['a', 'b'].map(k => `<button data-block="${k}" aria-pressed="${b === k}">${esc(C.blocks[k].name)}<small class="cls">כיתות ${esc(blockClasses(k).join(', '))}</small></button>`).join('');
+  modal('שינוי כיתה או גוש', `${classCard()}<p class="small muted pick-or">או בחרו גוש:</p><div class="pickblocks" role="group" aria-label="בחירת גוש">${btns}</div><p class="small muted">הבחירה נשמרת בטלפון.</p>`, [['סגירה']]);
 }
 function homeGrid() {
   const G = (href, e, l) => `<a class="gi" href="#${href}"><i aria-hidden="true">${e}</i><span>${l}</span></a>`;
@@ -867,6 +872,7 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'fbsend') return fbSubmit(t.dataset.k);
   if (t.dataset.act === 'repsend') return repSubmit();
   if (t.dataset.act === 'navpick') return navPickup();
+  if (t.dataset.act === 'changeblock') return changeBlockModal();
   if (t.dataset.act === 'repagain') { LS.set('repDone', 0); return route(); }
   if (t.dataset.block) return setBlock(t.dataset.block);
   if (t.dataset.day) { LS.set('schedDay', { id: t.dataset.day, on: today() }); return route(); }
@@ -888,7 +894,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.rdraft) { const d = LS.get('repDraft', {}); d[t.dataset.rdraft] = t.value; LS.set('repDraft', d); }
   if (t.dataset.check !== undefined) { const d = LS.get('check', {}); d[t.dataset.check] = t.checked; LS.set('check', d); t.closest('.check').classList.toggle('done', t.checked); }
-  if (t.dataset.classsel) { LS.set('myClass', t.value); const m = C.classes[t.value]; if (m) { LS.set('block', m[0]); rebuild(); } return route(); }
+  if (t.dataset.classsel) { LS.set('myClass', t.value); const m = C.classes[t.value]; if (m) { LS.set('block', m[0]); rebuild(); } hideModal(); if (m) toast(`כיתה ${t.value}: ${C.blockName}, אוטובוס ${m[1]}`); return route(); }
   if (t.dataset.draft && t.type === 'radio') { const d = LS.get('fbDraft', {}); d[t.dataset.draft] = t.value; LS.set('fbDraft', d); }
   if (t.dataset.a11y) { const s = LS.get('a11y', {}); s[t.dataset.a11y] = t.checked; LS.set('a11y', s); applyA11y(); }
 });
