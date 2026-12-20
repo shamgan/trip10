@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.6.7';
+const APP_VERSION = '1.6.8';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -887,7 +887,7 @@ document.addEventListener('click', e => {
   if (t.dataset.fs !== undefined) { const s = LS.get('a11y', {}); s.fs = t.dataset.fs; LS.set('a11y', s); applyA11y(); return route(); }
   if (t.id === 'a11yBtn') return togglePage('a11y');
   if (t.classList && t.classList.contains('brand') && (location.hash || '#now') === '#now') { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  if (t.id === 'installBtn') { if (installEvt && !isStandalone() && (location.hash || '').slice(1) !== 'install') return doInstall(); return togglePage('install'); }
+  if (t.id === 'installBtn') { const cur = (location.hash || '').slice(1); if (cur !== 'install' && installEvt && !isStandalone()) { togglePage('install'); doInstall(); return; } return togglePage('install'); }
   if (t.dataset.act === 'doinstall') return doInstall();
   if (t.dataset.act === 'closeinstall') return togglePage('install');
 });
