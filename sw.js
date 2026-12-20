@@ -1,5 +1,5 @@
 /* Service worker: שומר את כל קבצי האתר בטלפון לשימוש ללא אינטרנט. לא אוסף ולא שולח מידע. */
-const CACHE = 'trip10-1.7.1';
+const CACHE = 'trip10-1.8.0';
 const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'game.js', 'extras.js', 'lib/qrcode.min.js', 'lib/jsQR.min.js', 'manifest.webmanifest', 'data/content.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'maps/mt-sanpir.webp', 'maps/mt-yorkeam.webp', 'maps/mt-havarim.webp', 'maps/mt-avdat.webp', 'maps/overview.webp', 'photos/avdat-1.webp', 'photos/avdat-2.webp', 'photos/avdat-3.webp', 'photos/avdat-4.webp', 'photos/bg-1.webp', 'photos/bg-2.webp', 'photos/bg-3.webp', 'photos/bg-4.webp', 'photos/departure.webp', 'photos/havarim-1.webp', 'photos/havarim-2.webp', 'photos/havarim-3.webp', 'photos/havarim-4.webp', 'photos/lodge-1.webp', 'photos/lodge-2.webp', 'photos/lodge-3.webp', 'photos/lodge-4.webp', 'photos/sanpir-1.webp', 'photos/sanpir-2.webp', 'photos/sanpir-3.webp', 'photos/sanpir-4.webp', 'photos/yorkeam-1.webp', 'photos/yorkeam-2.webp', 'photos/yorkeam-3.webp', 'photos/yorkeam-4.webp',

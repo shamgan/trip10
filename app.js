@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.7.1';
+const APP_VERSION = '1.8.0';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -399,7 +399,8 @@ function homeGrid() {
   const G = (href, e, l) => `<a class="gi" href="#${href}"><i aria-hidden="true">${e}</i><span>${l}</span></a>`;
   return `<nav class="grid3" aria-label="עמודי האתר">
     ${G('schedule', '🗓️', 'לוח זמנים')}${G('routes', '🥾', 'המסלולים')}${G('maps', '🗺️', 'מפות ומיקום')}
-    ${G('depart', '🚌', 'יציאה וחזרה')}${G('rules', '📋', 'נהלים')}${G('quiz', '❓', 'חידון')}</nav>`;
+    ${G('depart', '🚌', 'יציאה וחזרה')}${G('lodging', '🏠', 'הלינה')}${G('rules', '📋', 'נהלים')}
+    ${G('learn', '🪨', 'העשרה')}${G('quiz', '❓', 'חידון')}${G('checklist', '🎒', 'רשימת ציוד')}</nav>`;
 }
 function funRow() {
   const F = (href, e, l) => `<a class="fun" href="#${href}"><i aria-hidden="true">${e}</i>${l}</a>`;
@@ -410,6 +411,29 @@ function ticket() {
     <span class="tk-place"><span aria-hidden="true">📍</span> רחבת הכורכר ברחוב גורדיסקי, מאחורי בית העלמין <span class="tk-go">מפה ‹</span></span></a>`;
 }
 function moreTiles() { return funRow() + footer() + '</div>'; }
+const LODGE = () => ({ lat: C.lodging.lat, lon: C.lodging.lon });
+function navLodging() {
+  const L = LODGE(), g = `https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}`, w = `https://waze.com/ul?ll=${L.lat},${L.lon}&navigate=yes`;
+  modal('ניווט לחי נגב', `<p>חי נגב, קיבוץ רביבים. לתלמידים אין צורך בניווט – כולם מגיעים באוטובוסים. הכפתור הוא בעיקר להורים.</p>
+    <div class="navopts"><a class="btn block" href="${w}" target="_blank" rel="noopener">Waze</a><a class="btn secondary block" href="${g}" target="_blank" rel="noopener">Google Maps</a></div>`, [['סגירה']]);
+}
+function viewLodging() {
+  const L = C.lodging, rules = (C.rules.find(s => s.title === 'בחי נגב') || { items: [] }).items;
+  const li = a => a.map(t => `<li>${esc(t)}</li>`).join('');
+  return `<section class="hero hero-lodge" style="background-image:linear-gradient(transparent,transparent),url('${esc(L.photos[0].src)}')"><span class="sr-only">${esc(L.photos[0].alt)}</span><div class="hero-txt"><div class="hero-k">הלינה · הלילה שבין 21.12 ל-22.12</div><h1>${esc(L.title)}</h1></div></section>
+  <div class="pad">
+    <div class="card"><h2>איפה ישנים</h2><p>${esc(L.where)}</p><p>${esc(L.text)}</p>
+      <button type="button" class="actbtn nav" style="width:100%" data-act="navlodge"><i aria-hidden="true">🧭</i><span>ניווט לחי נגב</span></button></div>
+    <h2 class="sec-h">📷 איך זה נראה</h2><div class="pgal">${L.photos.map(p => `<figure><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.alt)}</figcaption></figure>`).join('')}</div>
+    <p class="small muted">התמונות: מתוך מצגת התדריך לתלמידים. עוד תמונות <a href="${esc(L.site)}" target="_blank" rel="noopener">באתר של חי נגב</a>.</p>
+    <div class="card"><h2>🌙 הערב</h2><ul class="lodgelist">${li(L.evening)}</ul></div>
+    <div class="card"><h2>☀️ הבוקר</h2><ul class="lodgelist">${li(L.morning)}</ul></div>
+    <div class="card soft"><h2>🎒 ללילה צריך</h2><ul class="lodgelist">${li(L.bring)}</ul><a class="textlink" href="#checklist">כל רשימת הציוד ←</a></div>
+    <div class="card notice"><h2>👥 קבוצות לינה</h2><p>${esc(L.groups)}</p></div>
+    <div class="card warn"><h2>⚠️ נהלים בחי נגב</h2>${rules.map(t => `<div class="rule"><span aria-hidden="true">•</span><div>${esc(t)}</div></div>`).join('')}<a class="textlink" href="#rules">כל הנהלים ←</a></div>
+    <p class="small muted">המידע: ${esc(L.src)}.</p>
+    ${footer()}</div>`;
+}
 function viewDepart() {
   const rn = C.departure.returnNote ? `<div class="card notice"><h2>🏠 הפיזור בחזרה</h2><p>${esc(C.departure.returnNote)}</p></div>` : '';
   return `<h1>יציאה וחזרה</h1>${departureCard()}<div class="card soft"><h2>לפני שיוצאים</h2><ol class="steps">${C.beforeTrip.map(t => `<li>${esc(t)}</li>`).join('')}<li>מחכים שלמעלה יופיע <b>"✓ נשמר בטלפון"</b>, ומוסיפים את האתר למסך הבית (רשות).</li><li>עוברים על הנהלים ועל רשימת הציוד.</li></ol>
@@ -496,7 +520,7 @@ function viewMaps() {
 function viewRoutes() {
   if (!blockId()) return `<h1>המסלולים</h1>${photoBtn('all', 'תמונות של כל המסלולים')}${pickCard()}<h2 class="sec-h">ארבעת המסלולים</h2>` + C.routes.map(r => routeCards({ routes: [r.id] }, `מסלול ${r.num}`)).join('') + footer();
   return `<h1>המסלולים</h1>${blockSeg()}${photoBtn('all', 'תמונות של כל המסלולים')}` + C.days.map((d, i) => `<h2 class="sec-h">יום ${i + 1} · ${esc(d.weekday)} ${fmtDate(d.date)}</h2>` + routeCards(d, `יום ${i + 1}`)).join('') +
-    `<div class="card soft"><h2>🏠 לינה: ${esc(C.lodging.title)}</h2><p>${esc(C.lodging.text)}</p>${gallery(C.lodging.photos)}</div>
+    `<a class="routecard" href="#lodging"><img src="${esc(C.lodging.photos[0].src)}" alt="" loading="lazy"><div><div class="kicker">הלינה</div><b>🏠 ${esc(C.lodging.title)}</b><span>תמונות, סדר הערב והבוקר, ונהלים ‹</span></div></a>
      <div class="card soft"><h2>🌄 ${esc(C.bengurion.title)}</h2><p>${esc(C.bengurion.text)} <a href="#learn-bengurion">קצת רקע</a></p>${gallery(C.bengurion.photos)}</div>` + footer();
 }
 function viewRoute(id) {
@@ -642,7 +666,7 @@ function viewMore() {
   const phones = C.phones && C.phones.length ? `<div class="card"><h2>טלפוני הצוות</h2>${C.phones.map(p => `<p><b>${esc(p.name)}:</b> <span dir="ltr">${esc(p.number)}</span></p>`).join('')}</div>` : '';
   const T = (href, e, l, c) => `<a class="tile ${c}" href="#${href}"><i aria-hidden="true">${e}</i><span>${l}</span></a>`;
   return `<h1>עוד</h1><div class="tiles">
-    ${T('game', '✨', 'שמי המדבר – משחק', 'c-night')}${T('bus', '🚌', 'משחקי אוטובוס', 'c-sea2')}${T('sky', '🌌', 'שמי הלילה', 'c-night2')}${T('routes', '🥾', 'המסלולים', 'c-terra')}${T('learn', '🪨', 'העשרה', 'c-sea')}
+    ${T('game', '✨', 'שמי המדבר – משחק', 'c-night')}${T('bus', '🚌', 'משחקי אוטובוס', 'c-sea2')}${T('sky', '🌌', 'שמי הלילה', 'c-night2')}${T('routes', '🥾', 'המסלולים', 'c-terra')}${T('lodging', '🏠', 'הלינה: חי נגב', 'c-terra')}${T('learn', '🪨', 'העשרה', 'c-sea')}
     ${T('rules', '📋', 'נהלים', 'c-sun')}${T('checklist', '🎒', 'רשימת ציוד', 'c-sand')}
     ${T('report', '🛠️', 'דיווח על טעות', 'c-sand')}
     ${T('install', '📲', 'התקנה והסרה', 'c-sand')}${T('a11y', '♿', 'נגישות', 'c-sand')}
@@ -866,14 +890,14 @@ async function doInstall() {
 }
 
 /* ---------- router ---------- */
-const TITLES = { now: 'עכשיו', schedule: 'לוח זמנים', maps: 'מפות', quiz: 'חידון', more: 'עוד', routes: 'המסלולים', rules: 'נהלים', learn: 'העשרה', checklist: 'רשימת ציוד', feedback: 'משוב', install: 'התקנה והסרה', report: 'דיווח על טעות', depart: 'יציאה וחזרה', game: 'שמי המדבר', bus: 'משחקי אוטובוס', sky: 'שמי הלילה', a11y: 'נגישות', about: 'אודות' };
+const TITLES = { now: 'עכשיו', schedule: 'לוח זמנים', maps: 'מפות', quiz: 'חידון', more: 'עוד', routes: 'המסלולים', rules: 'נהלים', learn: 'העשרה', checklist: 'רשימת ציוד', feedback: 'משוב', install: 'התקנה והסרה', report: 'דיווח על טעות', depart: 'יציאה וחזרה', lodging: 'הלינה', game: 'שמי המדבר', bus: 'משחקי אוטובוס', sky: 'שמי הלילה', a11y: 'נגישות', about: 'אודות' };
 function route() {
   stopGeo(); zoom = 1;
   if (isEnded()) { $('#main').innerHTML = viewEnded(); document.querySelector('.tabbar').style.display = 'none'; document.title = 'הטיול הסתיים'; return; }
   const h = (location.hash || '#now').slice(1);
   const [page, arg] = h.includes('-') ? [h.slice(0, h.indexOf('-')), h.slice(h.indexOf('-') + 1)] : [h, null];
   const views = { now: viewNow, schedule: viewSchedule, maps: viewMaps, quiz: () => viewQuiz(arg), more: viewMore, routes: viewRoutes, route: () => viewRoute(arg), trip: () => viewTrip(arg),
-    report: viewReport, depart: viewDepart, game: () => window.TripGame.view(arg), bus: () => window.TripExtras.viewBus(arg), sky: () => window.TripExtras.viewSky(), rules: viewRules, learn: () => viewLearn(arg), checklist: viewChecklist, feedback: () => { setTimeout(() => { location.hash = '#now'; }, 0); return viewNow(); }, install: viewInstall, a11y: viewA11y, about: viewAbout };
+    report: viewReport, depart: viewDepart, lodging: viewLodging, game: () => window.TripGame.view(arg), bus: () => window.TripExtras.viewBus(arg), sky: () => window.TripExtras.viewSky(), rules: viewRules, learn: () => viewLearn(arg), checklist: viewChecklist, feedback: () => { setTimeout(() => { location.hash = '#now'; }, 0); return viewNow(); }, install: viewInstall, a11y: viewA11y, about: viewAbout };
   const v = views[page] || viewNow;
   $('#main').innerHTML = v();
   document.body.classList.toggle('bleed', page === 'now' || page === 'route' || page === 'trip' || !views[page]);
@@ -890,6 +914,7 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'fbsend') return fbSubmit(t.dataset.k);
   if (t.dataset.act === 'repsend') return repSubmit();
   if (t.dataset.act === 'navpick') return navPickup();
+  if (t.dataset.act === 'navlodge') return navLodging();
   if (t.dataset.act === 'changeblock') return changeBlockModal();
   if (t.dataset.act === 'photos') return photosModal(t.dataset.r);
   if (t.dataset.ph) { $('#modalBody').innerHTML = photosBody(t.dataset.ph); const b = $('#modalBody [aria-pressed="true"]'); b && b.focus(); $('#modalBody').closest('.modal-box').scrollTop = 0; return; }

@@ -461,3 +461,5 @@ a.brand:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .card.enrich .en-row:first-of-type{border-top:0}
 .card.enrich .en-row b{display:block;color:var(--primary);margin-bottom:2px}
 .card.enrich .en-row p{margin:0;line-height:1.55}
+/* v1.8.0: עמוד הלינה */
+.lodgelist{margin:4px 0 6px;padding-inline-start:20px;line-height:1.7}
