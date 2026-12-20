@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -430,7 +430,7 @@ function viewLodging() {
     <div class="card"><h2>☀️ הבוקר</h2><ul class="lodgelist">${li(L.morning)}</ul></div>
     <div class="card soft"><h2>🎒 ללילה צריך</h2><ul class="lodgelist">${li(L.bring)}</ul><a class="textlink" href="#checklist">כל רשימת הציוד ←</a></div>
     <div class="card notice"><h2>👥 קבוצות לינה</h2><p>${esc(L.groups)}</p></div>
-    <div class="card warn"><h2>⚠️ נהלים בחי נגב</h2>${rules.map(t => `<div class="rule"><span aria-hidden="true">•</span><div>${esc(t)}</div></div>`).join('')}<a class="textlink" href="#rules">כל הנהלים ←</a></div>
+    <div class="card warn"><h2>⚠️ נהלים בחי נגב</h2>${rules.map(t => `<div class="rule"><span aria-hidden="true">•</span><div>${esc(t.text || t)}</div></div>`).join('')}<a class="textlink" href="#rules">כל הנהלים ←</a></div>
     <p class="small muted">המידע: ${esc(L.src)}.</p>
     ${footer()}</div>`;
 }
