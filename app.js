@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.6.4';
+const APP_VERSION = '1.6.5';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -359,7 +359,7 @@ function returnLine() {
 }
 function departureCard() {
   const x = C.departure;
-  return `<div class="card"><h2>🚌 נקודת היציאה והחזרה</h2><img class="depimg" src="${esc(x.img)}" alt="${esc(x.alt)}" loading="lazy"><p>${esc(x.text)}</p><button type="button" class="actbtn nav" style="width:100%" data-act="navpick"><i aria-hidden="true">🧭</i><span>ניווט לנקודת היציאה</span></button></div>`;
+  return `<div class="card"><h2>🚌 נקודת היציאה</h2><img class="depimg" src="${esc(x.img)}" alt="${esc(x.alt)}" loading="lazy"><p>${esc(x.text)}</p><button type="button" class="actbtn nav" style="width:100%" data-act="navpick"><i aria-hidden="true">🧭</i><span>ניווט לנקודת היציאה</span></button></div>`;
 }
 function goalsCard() {
   return `<div class="card soft"><h2>🎯 מטרות הטיול</h2><ul class="benefits">${C.goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>`;
