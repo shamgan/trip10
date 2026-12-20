@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.6.2';
+const APP_VERSION = '1.6.3';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -397,8 +397,9 @@ function ticket() {
 }
 function moreTiles() { return funRow() + footer() + '</div>'; }
 function viewDepart() {
+  const rn = C.departure.returnNote ? `<div class="card notice"><h2>🏠 הפיזור בחזרה</h2><p>${esc(C.departure.returnNote)}</p></div>` : '';
   return `<h1>יציאה וחזרה</h1>${departureCard()}<div class="card soft"><h2>לפני שיוצאים</h2><ol class="steps">${C.beforeTrip.map(t => `<li>${esc(t)}</li>`).join('')}<li>מחכים שלמעלה יופיע <b>"✓ נשמר בטלפון"</b>, ומוסיפים את האתר למסך הבית (רשות).</li><li>עוברים על הנהלים ועל רשימת הציוד.</li></ol>
-      <div class="row"><a class="btn" href="#install">📲 שמירה בטלפון</a><a class="btn secondary" href="#checklist">🎒 ציוד</a></div></div>${goalsCard()}${footer()}`;
+      <div class="row"><a class="btn" href="#install">📲 שמירה בטלפון</a><a class="btn secondary" href="#checklist">🎒 ציוד</a></div></div>${goalsCard()}${rn}${footer()}`;
 }
 const fbOpen = () => Date.now() >= Date.parse(C.feedbackOpensAt);
 function viewNow() {
