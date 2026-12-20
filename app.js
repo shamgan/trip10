@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.7.1';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -345,7 +345,7 @@ function photosBody(sel) {
   const one = r => `<section class="phsec"><h3>${badge(r)} ${esc(r.name)}</h3><div class="pgal">${(r.photos || []).map(p => `<figure><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.alt)}</figcaption></figure>`).join('')}</div><a class="textlink" href="#route-${r.id}">על המסלול והעשרה ←</a></section>`;
   return tabs + (sel === 'all' ? ids.map(id => one(routeOf(id))).join('') : one(routeOf(sel))) + '<p class="small muted">התמונות: מתוך מצגת התדריך לתלמידים</p>';
 }
-function photosModal(sel) { modal('📷 תמונות המסלולים', photosBody(sel || 'all')); }
+function photosModal(sel) { modal('📷 תמונות המסלולים', photosBody(sel || 'all')); const b = $('#modalBody [aria-pressed="true"]'); b && b.focus({ preventScroll: true }); $('#modal .modal-box').scrollTop = 0; }
 function photoBtn(sel, label) { return `<button type="button" class="photobtn" data-act="photos" data-r="${sel}"><i aria-hidden="true">📷</i><span>${label}</span></button>`; }
 function enrichCard(r) {
   if (!r.enrich) return '';
