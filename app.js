@@ -1,7 +1,7 @@
 /* טיול שנתי שכבה י' תשפ"ז – אתר הטיול. ללא איסוף מידע: הכול נשמר מקומית בטלפון (localStorage). */
 'use strict';
 
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 const LETTERS = ["א'", "ב'", "ג'", "ד'"];
 /* מפות מוקד טבע. ax/ay: המרה אפינית מקו אורך/רוחב (WGS84) למיקום יחסי בתמונה (0–1),
    מכוילת לפי קווי רשת ישראל החדשה (ITM, כל ק"מ) שמודפסים על המפות, ונבדקה מול נקודות ידועות.
@@ -440,6 +440,7 @@ function viewDepart() {
       <div class="row"><a class="btn" href="#install">📲 שמירה בטלפון</a><a class="btn secondary" href="#checklist">🎒 ציוד</a></div></div>${goalsCard()}${rn}${footer()}`;
 }
 const fbOpen = () => Date.now() >= Date.parse(C.feedbackOpensAt);
+const fbClosed = () => !!C.feedbackClosed; /* המשוב נסגר ב-24.12.2026 לבקשת רכז הטיול: אין שאלון, ומשוב שממתין בתור לא נשלח */
 function viewNow() {
   const t = today(), d = todayDay();
   let h = '';
@@ -471,7 +472,7 @@ function viewFinale(notices) {
     `<div class="pad">${notices}
     <div class="card thanks"><p>יומיים, ארבעה מסלולים: המכתש הגדול, עין ירקעם, נחל חווארים ועין עבדת. הרבה מדבר, הרבה הליכה, ועשיתם את זה יחד.</p>
       <p>תודה על ההליכה, על הסבלנות, על העזרה אחד לשני ועל האווירה הטובה. תודה גם לצוות המורים, למדריכים ולכל מי שליווה אותנו בדרך. 💛</p>
-      <p><b>לפני שנפרדים, ספרו לנו בדקה איך היה.</b></p></div>
+      ${fbClosed() ? '' : '<p><b>לפני שנפרדים, ספרו לנו בדקה איך היה.</b></p>'}</div>
     ${finalFeedbackCard()}
     <a class="routecard days" href="#trip"><span class="days-i" aria-hidden="true">🗓️</span><div><div class="kicker">לזכור את הדרך</div><b>ימי הטיול</b><span>היומיים, הלו"ז והמסלולים</span></div></a>` + moreTiles();
 }
@@ -571,6 +572,8 @@ function viewChecklist() {
 const FB_POST = /^https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/formResponse$/;
 function fbReady() { const f = C.feedback || {}; return FB_POST.test(f.post || '') && String(f.fields || '').split(',').filter(Boolean).length === 6; }
 async function fbFlush() {
+  /* אחרי סגירת המשוב: משוב שממתין בתור נמחק ולא נשלח. דיווחים על טעויות (rep-) עדיין נשלחים */
+  if (fbClosed()) { const all = LS.get('fbQueue', []), keep = all.filter(x => String(x.k).startsWith('rep-')); if (keep.length !== all.length) LS.set('fbQueue', keep); }
   const q = LS.get('fbQueue', []); if (!q.length || !navigator.onLine || !fbReady()) return;
   const fields = String(C.feedback.fields).split(','); const left = [];
   for (const item of q) {
@@ -585,6 +588,7 @@ async function fbFlush() {
 }
 window.addEventListener('online', () => fbFlush());
 function fbSubmit(k) {
+  if (fbClosed()) return toast('המשוב נסגר. תודה!');
   const f = document.querySelector(`form[data-fb="${k}"]`); if (!f) return;
   const pick = n => (f.querySelector(`input[name=${n}]:checked`) || {}).value || '';
   const rate = pick('rate');
@@ -614,6 +618,7 @@ function fbForm(k) {
     <button type="button" class="btn block" data-act="fbsend" data-k="${k}">שליחת המשוב</button></form>`;
 }
 function finalFeedbackCard() {
+  if (fbClosed()) return `<div class="card fb-main" id="fb-final"><h2>💬 המשוב נסגר</h2><p>תודה רבה לכל מי שכתב משוב! קראנו את כל התשובות, והן יעזרו לנו לתכנן את הטיולים הבאים.</p></div>`;
   if (!fbOpen()) return '';
   return `<div class="card fb-main" id="fb-final"><h2>💬 משוב על כל הטיול</h2><p class="small">אנונימי לחלוטין – בלי שם, בלי מייל ובלי פרטים מזהים. אנא אל תכתבו פרטים מזהים, שלכם או של אחרים. אין קליטה? נשמר בטלפון ונשלח לבד כשתהיה.</p>${fbForm('final')}</div>`;
 }
